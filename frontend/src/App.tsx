@@ -953,7 +953,7 @@ function App() {
               </form>
             )}
             {organizerEventsLoading && <div className="booking-history-state">Loading your events…</div>}
-            {!organizerEventsLoading && organizerEvents.length === 0 && <div className="booking-history-state"><strong>No events yet</strong><span>Create your first draft event to get started.</span></div>}
+            {!organizerEventsLoading && organizerEvents.length === 0 && !organizerSearch && organizerStatusFilter === 'ALL' && <div className="booking-history-state"><strong>No events yet</strong><span>Create your first draft event to get started.</span></div>}
             {!organizerEventsLoading && organizerEvents.length === 0 && (organizerSearch || organizerStatusFilter !== 'ALL') && <div className="booking-history-state"><strong>No matching events</strong><span>Try a different title, venue, or status filter.</span></div>}
             {!organizerEventsLoading && filteredOrganizerEvents.length > 0 && (
               <div className="organizer-event-list">
