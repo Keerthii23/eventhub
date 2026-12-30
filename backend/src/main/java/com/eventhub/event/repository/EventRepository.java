@@ -74,6 +74,9 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     List<Event> findByStatusAndStartAtAfterOrderByStartAtAsc(
             EventStatus status, LocalDateTime referenceTime);
 
+    Page<Event> findByStatusAndStartAtAfter(
+            EventStatus status, LocalDateTime referenceTime, Pageable pageable);
+
     @Query("""
             select event from Event event
             where event.status = :status

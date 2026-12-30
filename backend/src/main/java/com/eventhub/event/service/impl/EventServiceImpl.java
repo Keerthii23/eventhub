@@ -17,6 +17,7 @@ import com.eventhub.event.mapper.EventMapper;
 import com.eventhub.event.repository.EventRepository;
 import com.eventhub.event.service.EventService;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -92,6 +93,13 @@ public class EventServiceImpl implements EventService {
                 toDate == null ? null : toDate.plusDays(1).atStartOfDay(),
                 pageable);
         return events.map(eventMapper::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<EventResponse> getUpcomingEvents(LocalDateTime referenceTime, Pageable pageable) {
+        return eventRepository.findByStatusAndStartAtAfter(
+                EventStatus.PUBLISHED, referenceTime, pageable).map(eventMapper::toResponse);
     }
 
     @Override

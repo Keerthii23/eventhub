@@ -46,6 +46,12 @@ public class EventController {
         return eventService.getPublishedEvents(search, fromDate, toDate, pageable);
     }
 
+    @GetMapping("/upcoming")
+    public Page<EventResponse> getUpcomingEvents(
+            @PageableDefault(size = 20, sort = "startAt") Pageable pageable) {
+        return eventService.getUpcomingEvents(java.time.LocalDateTime.now(), pageable);
+    }
+
     @GetMapping("/mine")
     public Page<EventResponse> getMyEvents(
             @AuthenticationPrincipal UserDetails organizer,

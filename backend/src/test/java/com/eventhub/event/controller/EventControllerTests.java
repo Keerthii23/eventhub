@@ -78,4 +78,19 @@ class EventControllerTests {
         assertThat(response).isEqualTo(expected);
         verify(eventService).createEvent(request, "host@example.com");
     }
+    @Test
+    void delegatesUpcomingEventDiscoveryWithPaging() {
+        var pageable = PageRequest.of(0, 20);
+        when(eventService.getUpcomingEvents(
+                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
+                org.mockito.ArgumentMatchers.eq(pageable))).thenReturn(new PageImpl<>(List.of()));
+
+        var response = controller.getUpcomingEvents(pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(eventService).getUpcomingEvents(
+                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
+                org.mockito.ArgumentMatchers.eq(pageable));
+    }
 }
+
