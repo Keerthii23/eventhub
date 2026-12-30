@@ -68,6 +68,13 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<EventResponse> getOrganizerEvents(String organizerEmail, Pageable pageable) {
+        return eventRepository.findAllByOrganizerEmail(organizerEmail, pageable)
+                .map(eventMapper::toResponse);
+    }
+
+    @Override
     public EventResponse publishEvent(Long eventId, String organizerEmail) {
         Event event = findOwnedEventOrThrow(eventId, organizerEmail);
         event.publish();

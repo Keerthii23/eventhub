@@ -130,4 +130,18 @@ class EventServiceTests {
                 .thenReturn(new PageImpl<>(List.of()));
         assertThat(eventService.getPublishedEvents("  ", PageRequest.of(0, 10)).getContent()).isEmpty();
     }
+
+    @Test
+    void listsOnlyEventsOwnedByTheAuthenticatedOrganizer() {
+        var pageable = PageRequest.of(0, 10);
+        when(eventRepository.findAllByOrganizerEmail(ORGANIZER_EMAIL, pageable))
+                .thenReturn(new PageImpl<>(List.of(ownedEvent), pageable, 1));
+
+        var response = eventService.getOrganizerEvents(ORGANIZER_EMAIL, pageable);
+
+        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.getContent().getFirst().title()).isEqualTo("Tech Conference");
+        verify(eventRepository).findAllByOrganizerEmail(ORGANIZER_EMAIL, pageable);
+    }
+
 }

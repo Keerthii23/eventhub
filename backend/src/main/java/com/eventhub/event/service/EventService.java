@@ -12,6 +12,7 @@ public interface EventService {
     EventResponse updateEvent(Long eventId, UpdateEventRequest request, String organizerEmail);
     EventResponse getEvent(Long eventId);
     Page<EventResponse> getPublishedEvents(String search, Pageable pageable);
+    Page<EventResponse> getOrganizerEvents(String organizerEmail, Pageable pageable);
     EventResponse publishEvent(Long eventId, String organizerEmail);
     EventResponse cancelEvent(Long eventId, String organizerEmail);
 }
