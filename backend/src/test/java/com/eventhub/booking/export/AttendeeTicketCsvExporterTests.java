@@ -38,7 +38,7 @@ class AttendeeTicketCsvExporterTests {
 
         String csv = new String(AttendeeTicketCsvExporter.export(List.of(ticket)), StandardCharsets.UTF_8);
 
-        assertThat(csv).contains("\"'\\t=1+1\",");
+        assertThat(csv).contains("\"'\t=1+1\",");
     }
 
 }
