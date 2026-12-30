@@ -33,7 +33,13 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional(readOnly = true)
     public List<TicketResponse> getBookingTickets(Long bookingId, String attendeeEmail) {
-        return ticketRepository.findByBookingIdAndAttendeeEmail(bookingId, attendeeEmail)
+        return getBookingTickets(bookingId, attendeeEmail, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TicketResponse> getBookingTickets(Long bookingId, String attendeeEmail, TicketStatus status) {
+        return ticketRepository.findByBookingIdAndAttendeeEmailAndStatus(bookingId, attendeeEmail, status)
                 .stream()
                 .map(ticket -> new TicketResponse(
                         ticket.getTicketCode(),

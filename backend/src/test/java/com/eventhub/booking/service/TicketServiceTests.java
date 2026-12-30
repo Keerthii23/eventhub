@@ -141,7 +141,7 @@ class TicketServiceTests {
     @Test
     void returnsBookingTicketsOnlyWithinAuthenticatedAttendeeScope() {
         String attendeeEmail = "attendee@example.com";
-        when(ticketRepository.findByBookingIdAndAttendeeEmail(77L, attendeeEmail))
+        when(ticketRepository.findByBookingIdAndAttendeeEmailAndStatus(77L, attendeeEmail, null))
                 .thenReturn(java.util.List.of(activeTicket));
 
         var tickets = ticketService.getBookingTickets(77L, attendeeEmail);
@@ -149,16 +149,27 @@ class TicketServiceTests {
         assertThat(tickets).hasSize(1);
         assertThat(tickets.get(0).ticketCode()).isEqualTo(activeTicket.getTicketCode());
         assertThat(tickets.get(0).status()).isEqualTo(TicketStatus.ACTIVE);
-        verify(ticketRepository).findByBookingIdAndAttendeeEmail(77L, attendeeEmail);
+        verify(ticketRepository).findByBookingIdAndAttendeeEmailAndStatus(77L, attendeeEmail, null);
     }
 
     @Test
     void returnsNoTicketsWhenBookingIsNotOwnedByAttendee() {
-        when(ticketRepository.findByBookingIdAndAttendeeEmail(88L, "other@example.com"))
+        when(ticketRepository.findByBookingIdAndAttendeeEmailAndStatus(88L, "other@example.com", null))
                 .thenReturn(java.util.List.of());
 
         assertThat(ticketService.getBookingTickets(88L, "other@example.com")).isEmpty();
-        verify(ticketRepository).findByBookingIdAndAttendeeEmail(88L, "other@example.com");
+        verify(ticketRepository).findByBookingIdAndAttendeeEmailAndStatus(88L, "other@example.com", null);
     }
 
+
+    @Test
+    void filtersAttendeeWalletTicketsByStatusWithoutChangingOwnershipScope() {
+        String attendeeEmail = "attendee@example.com";
+        when(ticketRepository.findByBookingIdAndAttendeeEmailAndStatus(
+                77L, attendeeEmail, TicketStatus.USED)).thenReturn(java.util.List.of(activeTicket));
+        var tickets = ticketService.getBookingTickets(77L, attendeeEmail, TicketStatus.USED);
+        assertThat(tickets).hasSize(1);
+        verify(ticketRepository).findByBookingIdAndAttendeeEmailAndStatus(
+                77L, attendeeEmail, TicketStatus.USED);
+    }
 }
