@@ -1,6 +1,7 @@
 package com.eventhub.booking.service;
 
 import com.eventhub.booking.dto.BookingResponse;
+import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.dto.AttendeeBookingExportRow;
 import com.eventhub.booking.dto.CreateBookingRequest;
 import com.eventhub.booking.dto.OrganizerAttendeeExportRow;
@@ -13,6 +14,8 @@ public interface BookingService {
     BookingResponse createBooking(CreateBookingRequest request, String authenticatedEmail);
 
     Page<BookingResponse> getMyBookings(String authenticatedEmail, Pageable pageable);
+
+    Page<BookingResponse> getMyBookings(String authenticatedEmail, BookingStatus status, Pageable pageable);
 
     Page<AttendeeBookingExportRow> exportMyBookings(String authenticatedEmail, Pageable pageable);
 

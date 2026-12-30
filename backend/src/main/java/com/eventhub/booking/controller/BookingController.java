@@ -1,5 +1,6 @@
 package com.eventhub.booking.controller;
 
+import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.dto.AttendeeBookingExportRow;
 import com.eventhub.booking.export.AttendeeBookingCsvExporter;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
@@ -54,9 +56,10 @@ public class BookingController {
     @GetMapping
     public Page<BookingResponse> getMyBookings(
             @AuthenticationPrincipal UserDetails attendee,
+            @RequestParam(required = false) BookingStatus status,
             @PageableDefault(size = 10, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return bookingService.getMyBookings(attendee.getUsername(), pageable);
+        return bookingService.getMyBookings(attendee.getUsername(), status, pageable);
     }
 
     @GetMapping(value = "/export", produces = "text/csv")

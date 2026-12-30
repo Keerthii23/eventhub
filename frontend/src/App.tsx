@@ -147,6 +147,7 @@ function App() {
   const [showBookingHistory, setShowBookingHistory] = useState(false);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [bookingsPage, setBookingsPage] = useState(0);
+  const [bookingHistoryStatus, setBookingHistoryStatus] = useState<'ALL' | 'CONFIRMED' | 'CANCELLED'>('ALL');
   const [bookingsTotalPages, setBookingsTotalPages] = useState(0);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingHistoryExporting, setBookingHistoryExporting] = useState(false);
@@ -286,6 +287,7 @@ function App() {
         size: '10',
         sort: 'bookedAt,desc',
       });
+      if (bookingHistoryStatus !== 'ALL') params.set('status', bookingHistoryStatus);
 
       try {
         const response = await fetch(`/api/v1/bookings?${params.toString()}`, {
@@ -314,7 +316,7 @@ function App() {
 
     void loadBookings();
     return () => controller.abort();
-  }, [showBookingHistory, account, authorization, bookingsPage, bookingsReloadKey]);
+  }, [showBookingHistory, account, authorization, bookingsPage, bookingsReloadKey, bookingHistoryStatus]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1071,13 +1073,20 @@ function App() {
               </button>
             </div>
             {bookingHistoryExportError && <p className="booking-error" role="alert">{bookingHistoryExportError}</p>}
+            <div className="booking-history-filters" role="group" aria-label="Filter bookings by status">
+              {(['ALL', 'CONFIRMED', 'CANCELLED'] as const).map((status) => (
+                <button key={status} type="button" className={bookingHistoryStatus === status ? 'booking-history-filter-active' : ''} aria-pressed={bookingHistoryStatus === status} onClick={() => { setBookingHistoryStatus(status); setBookingsPage(0); }}>
+                  {status === 'ALL' ? 'All bookings' : status.charAt(0) + status.slice(1).toLowerCase()}
+                </button>
+              ))}
+            </div>
 
             {bookingsLoading && <div className="booking-history-state" aria-live="polite">Loading your bookings…</div>}
             {!bookingsLoading && bookingsError && <p className="booking-error" role="alert">{bookingsError}</p>}
             {!bookingsLoading && !bookingsError && bookings.length === 0 && (
               <div className="booking-history-state">
-                <strong>No bookings yet</strong>
-                <span>Your confirmed event reservations will appear here.</span>
+                <strong>{bookingHistoryStatus === 'ALL' ? 'No bookings yet' : 'No ' + bookingHistoryStatus.toLowerCase() + ' bookings'}</strong>
+                <span>{bookingHistoryStatus === 'ALL' ? 'Your event reservations will appear here.' : 'Choose another status to view your other reservations.'}</span>
               </div>
             )}
             {!bookingsLoading && bookings.length > 0 && (

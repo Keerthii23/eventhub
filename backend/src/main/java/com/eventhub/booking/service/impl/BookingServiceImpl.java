@@ -91,6 +91,14 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<BookingResponse> getMyBookings(
+            String authenticatedEmail, BookingStatus status, Pageable pageable) {
+        return bookingRepository.findAttendeeBookingsByEmailAndStatus(
+                authenticatedEmail, status, pageable).map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<AttendeeBookingExportRow> exportMyBookings(String authenticatedEmail, Pageable pageable) {
         return bookingRepository.findAttendeeBookingExportRows(authenticatedEmail, pageable);
     }

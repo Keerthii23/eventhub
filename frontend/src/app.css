@@ -319,3 +319,9 @@ a { color: inherit; }
 .booking-history-export button { padding: 9px 13px; border: 1px solid #d8dfd1; border-radius: 6px; background: #f7f9f3; color: var(--green); cursor: pointer; font-size: .76rem; font-weight: 700; }
 .booking-history-export button:hover:not(:disabled) { border-color: #aebda5; background: #edf2e7; }
 .booking-history-export button:disabled { cursor: wait; opacity: .55; }
+
+
+/* Attendee booking status filters */
+.booking-history-filters { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0 8px; }
+.booking-history-filters button { padding: 8px 11px; border: 1px solid #dfe4d9; border-radius: 20px; background: #fff; color: #65705e; cursor: pointer; font: inherit; font-size: .72rem; }
+.booking-history-filters button.booking-history-filter-active { border-color: #64775c; background: #eaf0e4; color: #344a39; font-weight: 700; }

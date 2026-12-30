@@ -218,6 +218,23 @@ class BookingServiceTests {
 
 
     @Test
+    void filtersBookingHistoryByStatusWithoutChangingAccountScope() {
+        Booking booking = new Booking(publishedEvent, attendee, 1);
+        ReflectionTestUtils.setField(booking, "id", 49L);
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(bookingRepository.findAttendeeBookingsByEmailAndStatus(
+                ATTENDEE_EMAIL, BookingStatus.CANCELLED, pageable))
+                .thenReturn(new PageImpl<>(List.of(booking), pageable, 1));
+        when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(49L)).thenReturn(List.of());
+
+        var result = bookingService.getMyBookings(ATTENDEE_EMAIL, BookingStatus.CANCELLED, pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        verify(bookingRepository).findAttendeeBookingsByEmailAndStatus(
+                ATTENDEE_EMAIL, BookingStatus.CANCELLED, pageable);
+    }
+
+    @Test
     void exportsOnlyTheAuthenticatedAttendeesBookingSummaryRows() {
         PageRequest pageable = PageRequest.of(0, 500);
         AttendeeBookingExportRow row = new AttendeeBookingExportRow(
