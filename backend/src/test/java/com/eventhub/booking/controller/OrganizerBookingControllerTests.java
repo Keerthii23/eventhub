@@ -57,7 +57,7 @@ class OrganizerBookingControllerTests {
         when(organizer.getUsername()).thenReturn("host@example.com");
         PageRequest pageable = PageRequest.of(0, 15);
         when(bookingService.searchEventBookings(
-                72L, "host@example.com", BookingStatus.CONFIRMED, "alex@example.com", pageable))
+                72L, "host@example.com", BookingStatus.CONFIRMED, " alex@example.com ", pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
         OrganizerBookingController controller = new OrganizerBookingController(bookingService);
 
