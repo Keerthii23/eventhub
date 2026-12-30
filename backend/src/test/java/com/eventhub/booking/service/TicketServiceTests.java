@@ -4,6 +4,7 @@ import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.TicketResponse;
+import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
 import com.eventhub.booking.exception.TicketNotFoundException;
 import com.eventhub.booking.exception.TicketStateConflictException;
 import com.eventhub.booking.repository.TicketRepository;
@@ -77,6 +78,39 @@ class TicketServiceTests {
 
         assertThatThrownBy(() -> ticketService.checkIn("ticket-code", "different-host@example.com"))
                 .isInstanceOf(TicketNotFoundException.class);
+    }
+
+
+    @Test
+    void returnsEventTicketLifecycleCountsForTheOrganizer() {
+        when(ticketRepository.countByEventIdAndOrganizerEmailAndStatus(42L, ORGANIZER_EMAIL, TicketStatus.ACTIVE))
+                .thenReturn(8L);
+        when(ticketRepository.countByEventIdAndOrganizerEmailAndStatus(42L, ORGANIZER_EMAIL, TicketStatus.USED))
+                .thenReturn(5L);
+        when(ticketRepository.countByEventIdAndOrganizerEmailAndStatus(42L, ORGANIZER_EMAIL, TicketStatus.VOID))
+                .thenReturn(2L);
+
+        OrganizerTicketCheckInSummary summary =
+                ticketService.getEventCheckInSummary(42L, ORGANIZER_EMAIL);
+
+        assertThat(summary.eventId()).isEqualTo(42L);
+        assertThat(summary.activeTickets()).isEqualTo(8L);
+        assertThat(summary.checkedInTickets()).isEqualTo(5L);
+        assertThat(summary.voidTickets()).isEqualTo(2L);
+        assertThat(summary.totalTickets()).isEqualTo(15L);
+        verify(ticketRepository).countByEventIdAndOrganizerEmailAndStatus(42L, ORGANIZER_EMAIL, TicketStatus.ACTIVE);
+        verify(ticketRepository).countByEventIdAndOrganizerEmailAndStatus(42L, ORGANIZER_EMAIL, TicketStatus.USED);
+        verify(ticketRepository).countByEventIdAndOrganizerEmailAndStatus(42L, ORGANIZER_EMAIL, TicketStatus.VOID);
+    }
+
+    @Test
+    void returnsZeroCountsWhenEventIsNotOwnedByOrganizer() {
+        OrganizerTicketCheckInSummary summary =
+                ticketService.getEventCheckInSummary(99L, "other-host@example.com");
+
+        assertThat(summary.activeTickets()).isZero();
+        assertThat(summary.checkedInTickets()).isZero();
+        assertThat(summary.voidTickets()).isZero();
     }
 
 }
