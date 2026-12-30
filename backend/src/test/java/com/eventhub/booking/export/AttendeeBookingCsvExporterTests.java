@@ -21,7 +21,7 @@ class AttendeeBookingCsvExporterTests {
         String csv = new String(AttendeeBookingCsvExporter.export(List.of(row)), StandardCharsets.UTF_8);
 
         assertThat(csv).contains(
-                "booking_reference,event_title,ticket_quantity,booking_status,booked_at",
+                "\"booking_reference\",\"event_title\",\"ticket_quantity\",\"booking_status\",\"booked_at\"",
                 "\"ref-001\",\"Developer Summit\",\"2\",\"CONFIRMED\",\"2026-12-30T10:15\"");
         assertThat(csv).doesNotContain("ticketCode", "ticket_code");
     }
