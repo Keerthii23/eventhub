@@ -76,7 +76,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
               and (:status is null or booking.status = :status)
               and (:search is null
                    or lower(booking.bookingReference) like lower(concat('%', :search, '%'))
-                   or lower(booking.event.title) like lower(concat('%', :search, '%')))
+                   or lower(booking.event.title) like lower(concat('%', :search, '%'))
+                   or lower(booking.event.venue) like lower(concat('%', :search, '%')))
             """)
     Page<Booking> searchAttendeeBookings(
             @Param("email") String email,
