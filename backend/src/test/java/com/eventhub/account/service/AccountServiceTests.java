@@ -1,0 +1,60 @@
+package com.eventhub.account.service;
+
+import com.eventhub.account.domain.Account;
+import com.eventhub.account.domain.AccountRole;
+import com.eventhub.account.dto.RegisterAccountRequest;
+import com.eventhub.account.exception.EmailAlreadyRegisteredException;
+import com.eventhub.account.repository.AccountRepository;
+import com.eventhub.account.service.impl.AccountServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class AccountServiceTests {
+
+    private AccountRepository accountRepository;
+    private BCryptPasswordEncoder passwordEncoder;
+    private AccountServiceImpl accountService;
+
+    @BeforeEach
+    void setUp() {
+        accountRepository = mock(AccountRepository.class);
+        passwordEncoder = new BCryptPasswordEncoder();
+        accountService = new AccountServiceImpl(accountRepository, passwordEncoder);
+    }
+
+    @Test
+    void registersNormalizedAttendeeAccountWithHashedPassword() {
+        when(accountRepository.existsByEmailIgnoreCase("attendee@example.com")).thenReturn(false);
+        when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = accountService.register(new RegisterAccountRequest(
+                "  Event Attendee  ", " ATTENDEE@EXAMPLE.COM ", "secure-pass-123"));
+
+        assertThat(response.fullName()).isEqualTo("Event Attendee");
+        assertThat(response.email()).isEqualTo("attendee@example.com");
+        assertThat(response.role()).isEqualTo(AccountRole.ATTENDEE);
+        verify(accountRepository).save(org.mockito.ArgumentMatchers.argThat(account ->
+                !account.getPasswordHash().equals("secure-pass-123")
+                        && passwordEncoder.matches("secure-pass-123", account.getPasswordHash())));
+    }
+
+    @Test
+    void rejectsAnEmailThatIsAlreadyRegistered() {
+        when(accountRepository.existsByEmailIgnoreCase("attendee@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> accountService.register(new RegisterAccountRequest(
+                "Event Attendee", "attendee@example.com", "secure-pass-123")))
+                .isInstanceOf(EmailAlreadyRegisteredException.class);
+
+        verify(accountRepository, never()).save(any(Account.class));
+    }
+}
