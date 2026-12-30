@@ -21,6 +21,8 @@ import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.exception.EventNotFoundException;
 import com.eventhub.event.exception.EventStateConflictException;
 import com.eventhub.event.repository.EventRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,6 +78,13 @@ public class BookingServiceImpl implements BookingService {
         ticketRepository.saveAll(issuedTickets);
 
         return toResponse(savedBooking);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<BookingResponse> getMyBookings(String authenticatedEmail, Pageable pageable) {
+        return bookingRepository.findAllByAccountEmail(authenticatedEmail, pageable)
+                .map(this::toResponse);
     }
 
     @Override
