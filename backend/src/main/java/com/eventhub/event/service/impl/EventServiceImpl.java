@@ -96,8 +96,22 @@ public class EventServiceImpl implements EventService {
     @Transactional(readOnly = true)
     public Page<EventResponse> getPublishedEvents(
             String search, LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+        return getPublishedEvents(search, fromDate, toDate, null, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<EventResponse> getPublishedEvents(
+            String search, LocalDate fromDate, LocalDate toDate,
+            Integer minCapacity, Integer maxCapacity, Pageable pageable) {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
+        if (minCapacity != null && minCapacity < 1 || maxCapacity != null && maxCapacity < 1) {
+            throw new IllegalArgumentException("Capacity filters must be positive values.");
+        }
+        if (minCapacity != null && maxCapacity != null && minCapacity > maxCapacity) {
+            throw new IllegalArgumentException("Minimum capacity cannot exceed maximum capacity.");
         }
         String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
         Page<Event> events = eventRepository.searchPublishedEventsByDateRange(
@@ -105,7 +119,7 @@ public class EventServiceImpl implements EventService {
                 normalizedSearch,
                 fromDate == null ? null : fromDate.atStartOfDay(),
                 toDate == null ? null : toDate.plusDays(1).atStartOfDay(),
-                pageable);
+                minCapacity, maxCapacity, pageable);
         return events.map(eventMapper::toResponse);
     }
 

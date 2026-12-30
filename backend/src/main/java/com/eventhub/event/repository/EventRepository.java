@@ -99,12 +99,16 @@ public interface EventRepository extends JpaRepository<Event, Long> {
                    or lower(event.venue) like lower(concat('%', :search, '%')))
               and (:fromInclusive is null or event.startAt >= :fromInclusive)
               and (:toExclusive is null or event.startAt < :toExclusive)
+              and (:minCapacity is null or event.capacity >= :minCapacity)
+              and (:maxCapacity is null or event.capacity <= :maxCapacity)
             """)
     Page<Event> searchPublishedEventsByDateRange(
             @Param("status") EventStatus status,
             @Param("search") String search,
             @Param("fromInclusive") LocalDateTime fromInclusive,
             @Param("toExclusive") LocalDateTime toExclusive,
+            @Param("minCapacity") Integer minCapacity,
+            @Param("maxCapacity") Integer maxCapacity,
             Pageable pageable);
 
     Page<Event> findByStatusAndTitleContainingIgnoreCase(
