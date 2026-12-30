@@ -2,12 +2,16 @@ package com.eventhub.event.export;
 
 import com.eventhub.event.dto.EventResponse;
 import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
 /** Produces an RFC 5545 iCalendar representation for an event. */
 public final class EventCalendarExporter {
     private static final DateTimeFormatter LOCAL_DATE_TIME =
             DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");
+    private static final DateTimeFormatter UTC_TIMESTAMP =
+            DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
 
     private EventCalendarExporter() {
     }
@@ -20,7 +24,7 @@ public final class EventCalendarExporter {
                 .append("CALSCALE:GREGORIAN\r\n")
                 .append("BEGIN:VEVENT\r\n")
                 .append("UID:eventhub-event-").append(event.id()).append("@eventhub\r\n")
-                .append("DTSTAMP:").append(LOCAL_DATE_TIME.format(LocalDateTime.now())).append("\r\n")
+                .append("DTSTAMP:").append(UTC_TIMESTAMP.format(Instant.now())).append("\r\n")
                 .append("DTSTART:").append(LOCAL_DATE_TIME.format(event.startAt())).append("\r\n")
                 .append("DTEND:").append(LOCAL_DATE_TIME.format(event.endAt())).append("\r\n")
                 .append("SUMMARY:").append(escape(event.title())).append("\r\n")
