@@ -1,0 +1,41 @@
+package com.eventhub.event.export;
+
+import com.eventhub.event.domain.EventStatus;
+import com.eventhub.event.dto.EventResponse;
+import org.junit.jupiter.api.Test;
+import java.time.LocalDateTime;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class EventCalendarExporterTests {
+    @Test
+    void createsCalendarWithEventTimesAndEscapedText() {
+        var start = LocalDateTime.of(2027, 2, 10, 9, 30);
+        var event = new EventResponse(9L, "Tech, Expo; 2027", "Line one\r\nLine two",
+                "Hall, A; Main", start, start.plusHours(2), 120,
+                EventStatus.PUBLISHED, start.minusDays(5), start.minusDays(1));
+
+        String calendar = EventCalendarExporter.toCalendar(event);
+
+        assertThat(calendar).contains("BEGIN:VCALENDAR\r\n")
+                .contains("VERSION:2.0\r\n")
+                .contains("UID:eventhub-event-9@eventhub\r\n")
+                .contains("DTSTART:20270210T093000\r\n")
+                .contains("DTEND:20270210T113000\r\n")
+                .contains("SUMMARY:Tech\\, Expo\\; 2027\r\n")
+                .contains("DESCRIPTION:Line one\\nLine two\r\n")
+                .contains("LOCATION:Hall\\, A\\; Main\r\n")
+                .contains("END:VCALENDAR\r\n")
+                .containsPattern("DTSTAMP:[0-9]{8}T[0-9]{6}Z");
+    }
+
+    @Test
+    void omitsBlankDescription() {
+        var start = LocalDateTime.of(2027, 2, 10, 9, 30);
+        var event = new EventResponse(10L, "Meetup", "  ", "Vijayawada",
+                start, start.plusHours(1), 40, EventStatus.PUBLISHED, start, start);
+
+        String calendar = EventCalendarExporter.toCalendar(event);
+
+        assertThat(calendar).doesNotContain("DESCRIPTION:");
+    }
+}

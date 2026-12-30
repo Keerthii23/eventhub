@@ -92,5 +92,26 @@ class EventControllerTests {
                 org.mockito.ArgumentMatchers.any(LocalDateTime.class),
                 org.mockito.ArgumentMatchers.eq(pageable));
     }
-}
+    @Test
+    void downloadsCalendarForRequestedPublicEvent() {
+        LocalDateTime start = LocalDateTime.of(2027, 2, 10, 9, 30);
+        EventResponse event = new EventResponse(
+                9L, "Tech Expo", "Developer sessions", "Vijayawada",
+                start, start.plusHours(2), 120, EventStatus.PUBLISHED, start, start);
+        when(eventService.getEvent(9L)).thenReturn(event);
 
+        var response = controller.downloadEventCalendar(9L);
+
+        assertThat(response.getHeaders().getContentType().toString())
+                .isEqualTo("text/calendar;charset=UTF-8");
+        assertThat(response.getHeaders().getFirst("Content-Disposition"))
+                .contains("attachment")
+                .contains("event-9.ics");
+        assertThat(response.getBody())
+                .contains("BEGIN:VCALENDAR")
+                .contains("SUMMARY:Tech Expo")
+                .contains("DTSTART:20270210T093000");
+        verify(eventService).getEvent(9L);
+    }
+
+}
