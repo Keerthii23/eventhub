@@ -18,6 +18,29 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     Optional<Booking> findByIdForUpdate(@Param("bookingId") Long bookingId);
 
     @Query("""
+            select booking
+            from Booking booking
+            join booking.account account
+            where booking.id = :bookingId
+              and lower(account.email) = lower(:email)
+            """)
+    Optional<Booking> findByIdAndAccountEmail(
+            @Param("bookingId") Long bookingId,
+            @Param("email") String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select booking
+            from Booking booking
+            join booking.account account
+            where booking.id = :bookingId
+              and lower(account.email) = lower(:email)
+            """)
+    Optional<Booking> findByIdAndAccountEmailForUpdate(
+            @Param("bookingId") Long bookingId,
+            @Param("email") String email);
+
+    @Query("""
             select coalesce(sum(b.quantity), 0)
             from Booking b
             where b.event.id = :eventId and b.status in :statuses
