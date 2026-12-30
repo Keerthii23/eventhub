@@ -161,4 +161,16 @@ class TicketServiceTests {
         verify(ticketRepository).findByBookingIdAndAttendeeEmail(88L, "other@example.com");
     }
 
-}
+
+    @Test
+    void filtersManifestRowsByTicketStatusWithinOrganizerEventScope() {
+        var pageable = org.springframework.data.domain.PageRequest.of(0, 20);
+        when(ticketRepository.findManifestRowsByEventIdAndOrganizerEmail(
+                42L, ORGANIZER_EMAIL, TicketStatus.USED, pageable))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of()));
+        var page = ticketService.getEventTicketManifestPage(
+                42L, ORGANIZER_EMAIL, TicketStatus.USED, pageable);
+        assertThat(page.getContent()).isEmpty();
+        verify(ticketRepository).findManifestRowsByEventIdAndOrganizerEmail(
+                42L, ORGANIZER_EMAIL, TicketStatus.USED, pageable);
+    }

@@ -1,6 +1,7 @@
 package com.eventhub.booking.controller;
 
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
+import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.OrganizerTicketCheckInRow;
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
 import com.eventhub.booking.dto.OrganizerTicketExportRow;
@@ -87,7 +88,8 @@ public class OrganizerTicketController {
     @GetMapping(value = "/export", produces = "text/csv")
     public ResponseEntity<StreamingResponseBody> exportManifest(
             @PathVariable Long eventId,
-            @AuthenticationPrincipal UserDetails organizer) {
+            @AuthenticationPrincipal UserDetails organizer,
+            @RequestParam(required = false) TicketStatus status) {
         StreamingResponseBody stream = output -> {
             try (BufferedWriter writer = new BufferedWriter(
                     new OutputStreamWriter(output, StandardCharsets.UTF_8))) {
@@ -98,7 +100,7 @@ public class OrganizerTicketController {
                     Pageable pageable = PageRequest.of(pageNumber, 500,
                             Sort.by(Sort.Direction.ASC, "issuedAt"));
                     page = ticketService.getEventTicketManifestPage(
-                            eventId, organizer.getUsername(), pageable);
+                            eventId, organizer.getUsername(), status, pageable);
                     OrganizerTicketCsvExporter.writeRows(writer, page.getContent());
                     pageNumber++;
                 } while (page.hasNext());

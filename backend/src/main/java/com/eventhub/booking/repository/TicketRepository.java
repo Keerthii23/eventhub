@@ -101,11 +101,13 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             join event.organizer organizer
             where event.id = :eventId
               and lower(organizer.email) = lower(:organizerEmail)
+              and (:status is null or ticket.status = :status)
             """)
     org.springframework.data.domain.Page<com.eventhub.booking.dto.OrganizerTicketExportRow>
     findManifestRowsByEventIdAndOrganizerEmail(
             @Param("eventId") Long eventId,
             @Param("organizerEmail") String organizerEmail,
+            @Param("status") TicketStatus status,
             Pageable pageable);
 
     @Query("""
