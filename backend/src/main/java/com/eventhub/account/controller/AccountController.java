@@ -5,13 +5,16 @@ import com.eventhub.account.dto.RegisterAccountRequest;
 import com.eventhub.account.service.AccountService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Public registration endpoint for new attendee accounts. */
+/** Registration and authenticated profile endpoints for EventHub accounts. */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AccountController {
@@ -26,5 +29,10 @@ public class AccountController {
     @ResponseStatus(HttpStatus.CREATED)
     public AccountResponse register(@Valid @RequestBody RegisterAccountRequest request) {
         return accountService.register(request);
+    }
+
+    @GetMapping("/me")
+    public AccountResponse getCurrentAccount(@AuthenticationPrincipal UserDetails attendee) {
+        return accountService.getCurrentAccount(attendee.getUsername());
     }
 }

@@ -3,6 +3,7 @@ package com.eventhub.account.service.impl;
 import com.eventhub.account.domain.Account;
 import com.eventhub.account.dto.AccountResponse;
 import com.eventhub.account.dto.RegisterAccountRequest;
+import com.eventhub.account.exception.AccountNotFoundException;
 import com.eventhub.account.exception.EmailAlreadyRegisteredException;
 import com.eventhub.account.repository.AccountRepository;
 import com.eventhub.account.service.AccountService;
@@ -10,7 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Registers attendee accounts with normalized email and one-way password hashing. */
+/** Registers attendee accounts and retrieves the authenticated account profile. */
 @Service
 @Transactional
 public class AccountServiceImpl implements AccountService {
@@ -35,6 +36,14 @@ public class AccountServiceImpl implements AccountService {
                 email,
                 passwordEncoder.encode(request.password()));
         return toResponse(accountRepository.save(account));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AccountResponse getCurrentAccount(String authenticatedEmail) {
+        Account account = accountRepository.findByEmailIgnoreCase(authenticatedEmail)
+                .orElseThrow(() -> new AccountNotFoundException(authenticatedEmail));
+        return toResponse(account);
     }
 
     private AccountResponse toResponse(Account account) {

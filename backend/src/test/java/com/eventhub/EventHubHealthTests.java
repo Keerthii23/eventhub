@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies application startup, account registration, and Actuator endpoints
- * without requiring a locally running MySQL instance.
+ * Verifies application startup, account registration, authentication, and
+ * Actuator endpoints without requiring a locally running MySQL instance.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:eventhub-test;DB_CLOSE_DELAY=-1;MODE=MySQL",
@@ -70,6 +70,24 @@ class EventHubHealthTests {
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("EventHub API"));
         assertTrue(response.body().contains("0.1.0"));
+    }
+
+    @Test
+    void currentAccountEndpointReturnsAuthenticatedProfile() throws Exception {
+        HttpResponse<String> response = get("/api/v1/auth/me", true);
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("\"fullName\":\"Test User\""));
+        assertTrue(response.body().contains("\"email\":\"test@example.com\""));
+        assertTrue(response.body().contains("\"role\":\"ATTENDEE\""));
+        assertFalse(response.body().contains("password"));
+    }
+
+    @Test
+    void currentAccountEndpointRequiresAuthentication() throws Exception {
+        HttpResponse<String> response = get("/api/v1/auth/me", false);
+
+        assertEquals(401, response.statusCode());
     }
 
     @Test
