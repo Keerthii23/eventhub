@@ -20,6 +20,8 @@ import com.eventhub.event.exception.EventStateConflictException;
 import com.eventhub.event.repository.EventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
@@ -195,4 +197,21 @@ class BookingServiceTests {
         assertThatThrownBy(() -> bookingService.cancelBooking(999L, "other@example.com"))
                 .isInstanceOf(BookingNotFoundException.class);
     }
+
+    @Test
+    void returnsPaginatedBookingHistoryForAuthenticatedAttendeeOnly() {
+        Booking booking = new Booking(publishedEvent, attendee, 2);
+        ReflectionTestUtils.setField(booking, "id", 47L);
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(bookingRepository.findAllByAccountEmail(ATTENDEE_EMAIL, pageable))
+                .thenReturn(new PageImpl<>(List.of(booking), pageable, 1));
+        when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(47L)).thenReturn(List.of());
+
+        var response = bookingService.getMyBookings(ATTENDEE_EMAIL, pageable);
+
+        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.getContent().getFirst().attendeeEmail()).isEqualTo(ATTENDEE_EMAIL);
+        verify(bookingRepository).findAllByAccountEmail(ATTENDEE_EMAIL, pageable);
+    }
+
 }

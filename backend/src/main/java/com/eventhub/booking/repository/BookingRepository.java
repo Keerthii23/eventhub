@@ -3,6 +3,8 @@ package com.eventhub.booking.repository;
 import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.BookingStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -39,6 +41,16 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     Optional<Booking> findByIdAndAccountEmailForUpdate(
             @Param("bookingId") Long bookingId,
             @Param("email") String email);
+
+    @Query("""
+            select booking
+            from Booking booking
+            join booking.account account
+            where lower(account.email) = lower(:email)
+            """)
+    Page<Booking> findAllByAccountEmail(
+            @Param("email") String email,
+            Pageable pageable);
 
     @Query("""
             select coalesce(sum(b.quantity), 0)

@@ -30,6 +30,19 @@ type BookingConfirmation = {
   tickets: BookingTicket[];
 };
 
+type BookingRecord = BookingConfirmation & {
+  id: number;
+  attendeeEmail: string;
+  status: 'CONFIRMED' | 'CANCELLED';
+  bookedAt: string;
+};
+
+type BookingPage = {
+  content: BookingRecord[];
+  totalPages: number;
+  totalElements: number;
+};
+
 type EventPage = {
   content: EventItem[];
   totalPages: number;
@@ -93,6 +106,14 @@ function App() {
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [bookingConfirmation, setBookingConfirmation] = useState<BookingConfirmation | null>(null);
+  const [showBookingHistory, setShowBookingHistory] = useState(false);
+  const [bookings, setBookings] = useState<BookingRecord[]>([]);
+  const [bookingsPage, setBookingsPage] = useState(0);
+  const [bookingsTotalPages, setBookingsTotalPages] = useState(0);
+  const [bookingsLoading, setBookingsLoading] = useState(false);
+  const [bookingsError, setBookingsError] = useState('');
+  const [bookingsReloadKey, setBookingsReloadKey] = useState(0);
+  const [cancellingBookingId, setCancellingBookingId] = useState<number | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -131,6 +152,48 @@ function App() {
     void loadEvents();
     return () => controller.abort();
   }, [page, search, reloadKey]);
+
+  useEffect(() => {
+    if (!showBookingHistory || !account || !authorization) return;
+    const controller = new AbortController();
+
+    async function loadBookings() {
+      setBookingsLoading(true);
+      setBookingsError('');
+      const params = new URLSearchParams({
+        page: String(bookingsPage),
+        size: '10',
+        sort: 'bookedAt,desc',
+      });
+
+      try {
+        const response = await fetch(`/api/v1/bookings?${params.toString()}`, {
+          signal: controller.signal,
+          headers: { Accept: 'application/json', Authorization: authorization },
+        });
+        const result = await response.json().catch(() => null) as BookingPage & ApiError | null;
+        if (response.status === 401) {
+          setAccount(null);
+          setAuthorization('');
+          setShowBookingHistory(false);
+          throw new Error('Your sign-in has expired. Please sign in again.');
+        }
+        if (!response.ok) {
+          throw new Error(result?.message || 'We could not load your bookings. Please try again.');
+        }
+        setBookings(result?.content ?? []);
+        setBookingsTotalPages(result?.totalPages ?? 0);
+      } catch (requestError) {
+        if (requestError instanceof Error && requestError.name === 'AbortError') return;
+        setBookingsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+      } finally {
+        if (!controller.signal.aborted) setBookingsLoading(false);
+      }
+    }
+
+    void loadBookings();
+    return () => controller.abort();
+  }, [showBookingHistory, account, authorization, bookingsPage, bookingsReloadKey]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -208,6 +271,37 @@ function App() {
     setAuthPassword('');
     setAuthError('');
     setBookingError('');
+    setShowBookingHistory(false);
+    setBookings([]);
+  }
+
+  function openMyBookings() {
+    setSelectedEvent(null);
+    setBookingConfirmation(null);
+    setBookingsPage(0);
+    setBookingsError('');
+    setShowBookingHistory(true);
+  }
+
+  async function handleCancelBooking(bookingId: number) {
+    if (!authorization) return;
+    setCancellingBookingId(bookingId);
+    setBookingsError('');
+    try {
+      const response = await fetch(`/api/v1/bookings/${bookingId}/cancel`, {
+        method: 'PATCH',
+        headers: { Accept: 'application/json', Authorization: authorization },
+      });
+      const result = await response.json().catch(() => null) as ApiError | null;
+      if (!response.ok) {
+        throw new Error(result?.message || 'This booking could not be cancelled.');
+      }
+      setBookingsReloadKey((current) => current + 1);
+    } catch (requestError) {
+      setBookingsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+    } finally {
+      setCancellingBookingId(null);
+    }
   }
 
   async function handleBooking(event: FormEvent<HTMLFormElement>) {
@@ -260,6 +354,7 @@ function App() {
         <nav className="top-nav" aria-label="Main navigation">
           <a className="nav-active" href="#discover">Discover</a>
           <a href="#about">How it works</a>
+          {account && <button className="nav-action" type="button" onClick={openMyBookings}>My bookings</button>}
         </nav>
         <a className="organizer-link" href="mailto:hello@eventhub.example">Host an event <span aria-hidden="true">↗</span></a>
       </header>
@@ -404,7 +499,10 @@ function App() {
                         <strong>{account.fullName}</strong>
                         <small>{account.email}</small>
                       </div>
-                      <button type="button" onClick={signOut} disabled={bookingLoading}>Sign out</button>
+                      <div className="signed-in-actions">
+                        <button type="button" onClick={openMyBookings} disabled={bookingLoading}>My bookings</button>
+                        <button type="button" onClick={signOut} disabled={bookingLoading}>Sign out</button>
+                      </div>
                     </div>
                     <form className="booking-form" onSubmit={handleBooking}>
                       <label htmlFor="ticket-quantity">Number of tickets</label>
@@ -454,6 +552,70 @@ function App() {
                   {bookingConfirmation.tickets.map((ticket) => <p key={ticket.ticketCode}>{ticket.ticketCode}</p>)}
                 </div>
                 <button className="booking-submit" type="button" onClick={closeBooking}>Done</button>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {showBookingHistory && account && (
+        <div className="booking-overlay" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && cancellingBookingId === null) setShowBookingHistory(false);
+        }}>
+          <section className="booking-dialog booking-history-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-history-title">
+            <button className="booking-close" type="button" aria-label="Close booking history" onClick={() => setShowBookingHistory(false)} disabled={cancellingBookingId !== null}>×</button>
+            <p className="eyebrow">YOUR EVENT PLANS</p>
+            <h2 id="booking-history-title">My <em>bookings.</em></h2>
+            <p className="booking-event-meta">Reservations for {account.email}</p>
+
+            {bookingsLoading && <div className="booking-history-state" aria-live="polite">Loading your bookings…</div>}
+            {!bookingsLoading && bookingsError && <p className="booking-error" role="alert">{bookingsError}</p>}
+            {!bookingsLoading && !bookingsError && bookings.length === 0 && (
+              <div className="booking-history-state">
+                <strong>No bookings yet</strong>
+                <span>Your confirmed event reservations will appear here.</span>
+              </div>
+            )}
+            {!bookingsLoading && bookings.length > 0 && (
+              <div className="booking-history-list">
+                {bookings.map((booking) => (
+                  <article className="booking-history-card" key={booking.id}>
+                    <div className="booking-history-heading">
+                      <div>
+                        <h3>{booking.eventTitle}</h3>
+                        <p>{formatDate(booking.bookedAt)} · {booking.quantity} {booking.quantity === 1 ? 'ticket' : 'tickets'}</p>
+                      </div>
+                      <span className={`booking-status booking-status-${booking.status.toLowerCase()}`}>{booking.status}</span>
+                    </div>
+                    <div className="booking-history-reference">
+                      <span>BOOKING REFERENCE</span>
+                      <strong>{booking.bookingReference}</strong>
+                    </div>
+                    <div className="booking-history-tickets">
+                      <span>Tickets</span>
+                      {booking.tickets.map((ticket) => (
+                        <code key={ticket.ticketCode}>{ticket.ticketCode} · {ticket.status}</code>
+                      ))}
+                    </div>
+                    {booking.status === 'CONFIRMED' && booking.tickets.every((ticket) => ticket.status === 'ACTIVE') && (
+                      <button
+                        className="history-cancel-button"
+                        type="button"
+                        onClick={() => void handleCancelBooking(booking.id)}
+                        disabled={cancellingBookingId !== null}
+                      >
+                        {cancellingBookingId === booking.id ? 'Cancelling…' : 'Cancel booking'}
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+            {bookingsTotalPages > 1 && (
+              <div className="pagination booking-history-pagination" aria-label="Booking history pages">
+                <button type="button" disabled={bookingsPage === 0 || bookingsLoading} onClick={() => setBookingsPage((current) => current - 1)}>← Previous</button>
+                <span>Page {bookingsPage + 1} of {bookingsTotalPages}</span>
+                <button type="button" disabled={bookingsPage + 1 >= bookingsTotalPages || bookingsLoading} onClick={() => setBookingsPage((current) => current + 1)}>Next →</button>
               </div>
             )}
           </section>
