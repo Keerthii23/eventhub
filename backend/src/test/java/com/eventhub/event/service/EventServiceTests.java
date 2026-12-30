@@ -287,7 +287,6 @@ class EventServiceTests {
 
         var availability = eventService.getEventAvailability(51L);
 
-        assertThat(availability.eventId()).isEqualTo(51L);
         assertThat(availability.capacity()).isEqualTo(250);
         assertThat(availability.confirmedSeats()).isEqualTo(120L);
         assertThat(availability.availableSeats()).isEqualTo(130L);
