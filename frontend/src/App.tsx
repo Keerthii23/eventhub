@@ -40,6 +40,7 @@ type BookingRecord = BookingConfirmation & {
 
 type BookingPage = {
   content: BookingRecord[];
+  number: number;
   totalPages: number;
   totalElements: number;
 };
