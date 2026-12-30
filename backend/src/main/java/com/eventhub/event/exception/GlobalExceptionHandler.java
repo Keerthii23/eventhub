@@ -1,5 +1,7 @@
 package com.eventhub.event.exception;
 
+import com.eventhub.booking.exception.BookingNotFoundException;
+import com.eventhub.booking.exception.EventCapacityExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -14,13 +16,13 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(EventNotFoundException.class)
-    public ResponseEntity<ApiError> handleEventNotFound(EventNotFoundException exception) {
+    @ExceptionHandler({EventNotFoundException.class, BookingNotFoundException.class})
+    public ResponseEntity<ApiError> handleResourceNotFound(RuntimeException exception) {
         return buildError(HttpStatus.NOT_FOUND, exception.getMessage(), Map.of());
     }
 
-    @ExceptionHandler(EventStateConflictException.class)
-    public ResponseEntity<ApiError> handleEventStateConflict(EventStateConflictException exception) {
+    @ExceptionHandler({EventStateConflictException.class, EventCapacityExceededException.class})
+    public ResponseEntity<ApiError> handleConflict(RuntimeException exception) {
         return buildError(HttpStatus.CONFLICT, exception.getMessage(), Map.of());
     }
 
