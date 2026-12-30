@@ -4,6 +4,7 @@ import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.OrganizerTicketCheckInRow;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -32,33 +33,6 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             @Param("attendeeEmail") String attendeeEmail,
             @Param("status") TicketStatus status,
             Pageable pageable);
-
-    @Query("""
-            select ticket
-            from Ticket ticket
-            join fetch ticket.booking booking
-            join booking.account account
-            where booking.id = :bookingId
-              and lower(account.email) = lower(:attendeeEmail)
-            order by ticket.issuedAt asc, ticket.id asc
-            """)
-    List<Ticket> findByBookingIdAndAttendeeEmail(
-            @Param("bookingId") Long bookingId,
-            @Param("attendeeEmail") String attendeeEmail);
-
-    @Query("""
-            select ticket from Ticket ticket
-            join fetch ticket.booking booking
-            join booking.account account
-            where booking.id = :bookingId
-              and lower(account.email) = lower(:attendeeEmail)
-              and (:status is null or ticket.status = :status)
-            order by ticket.issuedAt asc, ticket.id asc
-            """)
-    List<Ticket> findByBookingIdAndAttendeeEmailAndStatus(
-            @Param("bookingId") Long bookingId,
-            @Param("attendeeEmail") String attendeeEmail,
-            @Param("status") TicketStatus status);
 
 
     @Query("""
