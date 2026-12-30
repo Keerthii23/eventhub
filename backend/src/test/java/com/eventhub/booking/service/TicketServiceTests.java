@@ -113,4 +113,30 @@ class TicketServiceTests {
         assertThat(summary.voidTickets()).isZero();
     }
 
+    @Test
+    void returnsTicketAndAttendeeDetailsWithinOrganizerEventScope() {
+        String ticketCode = activeTicket.getTicketCode();
+        when(ticketRepository.findByEventIdAndTicketCodeAndOrganizerEmail(
+                42L, ticketCode, ORGANIZER_EMAIL)).thenReturn(Optional.of(activeTicket));
+
+        var details = ticketService.getTicketDetails(42L, " " + ticketCode + " ", ORGANIZER_EMAIL);
+
+        assertThat(details.ticketCode()).isEqualTo(ticketCode);
+        assertThat(details.attendeeName()).isEqualTo("Attendee");
+        assertThat(details.attendeeEmail()).isEqualTo("attendee@example.com");
+        assertThat(details.status()).isEqualTo(TicketStatus.ACTIVE);
+        verify(ticketRepository).findByEventIdAndTicketCodeAndOrganizerEmail(
+                42L, ticketCode, ORGANIZER_EMAIL);
+    }
+
+    @Test
+    void hidesTicketLookupWhenEventOrOrganizerDoesNotMatch() {
+        when(ticketRepository.findByEventIdAndTicketCodeAndOrganizerEmail(
+                99L, "unknown-code", "other@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> ticketService.getTicketDetails(
+                99L, "unknown-code", "other@example.com"))
+                .isInstanceOf(TicketNotFoundException.class);
+    }
 }
+
