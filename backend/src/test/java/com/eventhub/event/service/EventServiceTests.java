@@ -1,18 +1,17 @@
 package com.eventhub.event.service;
 
+import com.eventhub.account.domain.Account;
+import com.eventhub.account.domain.AccountRole;
+import com.eventhub.account.repository.AccountRepository;
 import com.eventhub.event.domain.Event;
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
-import com.eventhub.event.dto.EventResponse;
 import com.eventhub.event.exception.EventNotFoundException;
 import com.eventhub.event.mapper.EventMapper;
 import com.eventhub.event.repository.EventRepository;
 import com.eventhub.event.service.impl.EventServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
@@ -23,95 +22,112 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
 class EventServiceTests {
-
-    @Mock
+    private static final String ORGANIZER_EMAIL = "host@example.com";
     private EventRepository eventRepository;
-
-    private EventMapper eventMapper;
+    private AccountRepository accountRepository;
     private EventServiceImpl eventService;
+    private Account organizer;
+    private Event ownedEvent;
 
     @BeforeEach
     void setUp() {
-        eventMapper = new EventMapper();
-        eventService = new EventServiceImpl(eventRepository, eventMapper);
+        eventRepository = mock(EventRepository.class);
+        accountRepository = mock(AccountRepository.class);
+        eventService = new EventServiceImpl(eventRepository, new EventMapper(), accountRepository);
+        organizer = new Account("Event Host", ORGANIZER_EMAIL, "encoded", AccountRole.ORGANIZER);
+        when(accountRepository.findByEmailIgnoreCase(ORGANIZER_EMAIL)).thenReturn(Optional.of(organizer));
+        LocalDateTime start = LocalDateTime.now().plusDays(4);
+        ownedEvent = new Event(organizer, "Tech Conference", "Community session", "Vijayawada",
+                start, start.plusHours(3), 250);
     }
 
     @Test
-    void createsEventAndReturnsMappedResponse() {
+    void createsEventAndAssociatesAuthenticatedOrganizer() {
         LocalDateTime start = LocalDateTime.now().plusDays(2);
-        Event event = new Event("Developer Meetup", "Community session", "Guntur",
-                start, start.plusHours(2), 100);
-        when(eventRepository.save(any(Event.class))).thenReturn(event);
+        when(eventRepository.save(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        EventResponse response = eventService.createEvent(new CreateEventRequest(
+        var response = eventService.createEvent(new CreateEventRequest(
                 "Developer Meetup", "Community session", "Guntur",
-                start, start.plusHours(2), 100));
+                start, start.plusHours(2), 100), ORGANIZER_EMAIL);
 
         assertThat(response.title()).isEqualTo("Developer Meetup");
         assertThat(response.status()).isEqualTo(EventStatus.DRAFT);
-        verify(eventRepository).save(any(Event.class));
+        verify(eventRepository).save(org.mockito.ArgumentMatchers.argThat(
+                event -> event.getOrganizer() == organizer));
+    }
+
+    @Test
+    void rejectsEventCreationForAttendeeAccounts() {
+        Account attendee = new Account("Attendee", "attendee@example.com", "encoded");
+        when(accountRepository.findByEmailIgnoreCase("attendee@example.com")).thenReturn(Optional.of(attendee));
+        LocalDateTime start = LocalDateTime.now().plusDays(2);
+
+        assertThatThrownBy(() -> eventService.createEvent(new CreateEventRequest(
+                "Developer Meetup", null, "Guntur", start, start.plusHours(2), 100),
+                "attendee@example.com"))
+                .isInstanceOf(com.eventhub.account.exception.AccountNotFoundException.class);
+        verify(eventRepository, never()).save(any(Event.class));
+    }
+
+    @Test
+    void hidesEventsOwnedByAnotherOrganizerWhenUpdating() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, "other@example.com"))
+                .thenReturn(Optional.empty());
+        LocalDateTime start = LocalDateTime.now().plusDays(2);
+        var request = new com.eventhub.event.dto.UpdateEventRequest(
+                "Changed title", null, "Vijayawada", start, start.plusHours(2), 100);
+
+        assertThatThrownBy(() -> eventService.updateEvent(7L, request, "other@example.com"))
+                .isInstanceOf(EventNotFoundException.class);
+        verify(eventRepository, never()).save(any(Event.class));
+    }
+
+    @Test
+    void publishesOnlyAnEventOwnedByTheAuthenticatedOrganizer() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(eventRepository.save(ownedEvent)).thenReturn(ownedEvent);
+
+        var response = eventService.publishEvent(7L, ORGANIZER_EMAIL);
+
+        assertThat(response.status()).isEqualTo(EventStatus.PUBLISHED);
+        verify(eventRepository).findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL);
     }
 
     @Test
     void throwsNotFoundWhenRequestedEventDoesNotExist() {
         when(eventRepository.findById(42L)).thenReturn(Optional.empty());
-
         assertThatThrownBy(() -> eventService.getEvent(42L))
-                .isInstanceOf(EventNotFoundException.class)
-                .hasMessageContaining("42");
+                .isInstanceOf(EventNotFoundException.class).hasMessageContaining("42");
     }
 
     @Test
     void returnsOnlyPublishedEventsForDiscovery() {
-        LocalDateTime start = LocalDateTime.now().plusDays(4);
-        Event event = new Event("Tech Conference", null, "Vijayawada",
-                start, start.plusHours(3), 250);
-        event.setStatus(EventStatus.PUBLISHED);
+        ownedEvent.setStatus(EventStatus.PUBLISHED);
         when(eventRepository.searchByStatusAndTitleOrVenue(
                 EventStatus.PUBLISHED, null, PageRequest.of(0, 10)))
-                .thenReturn(new PageImpl<>(List.of(event)));
-
+                .thenReturn(new PageImpl<>(List.of(ownedEvent)));
         var result = eventService.getPublishedEvents(null, PageRequest.of(0, 10));
-
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().getFirst().status()).isEqualTo(EventStatus.PUBLISHED);
-        verify(eventRepository).searchByStatusAndTitleOrVenue(
-                EventStatus.PUBLISHED, null, PageRequest.of(0, 10));
     }
 
     @Test
-    void trimsSearchTextBeforeSearchingPublishedEventTitlesAndVenues() {
-        LocalDateTime start = LocalDateTime.now().plusDays(4);
-        Event event = new Event("Developer Meetup", null, "Vijayawada",
-                start, start.plusHours(3), 120);
-        event.setStatus(EventStatus.PUBLISHED);
+    void trimsSearchTextAndTreatsBlankSearchAsNoFilter() {
         when(eventRepository.searchByStatusAndTitleOrVenue(
                 EventStatus.PUBLISHED, "Vijayawada", PageRequest.of(0, 10)))
-                .thenReturn(new PageImpl<>(List.of(event)));
-
-        var result = eventService.getPublishedEvents("  Vijayawada  ", PageRequest.of(0, 10));
-
-        assertThat(result.getContent()).hasSize(1);
-        assertThat(result.getContent().getFirst().venue()).isEqualTo("Vijayawada");
-        verify(eventRepository).searchByStatusAndTitleOrVenue(
-                EventStatus.PUBLISHED, "Vijayawada", PageRequest.of(0, 10));
-    }
-
-    @Test
-    void treatsBlankSearchTextAsNoFilter() {
+                .thenReturn(new PageImpl<>(List.of(ownedEvent)));
+        assertThat(eventService.getPublishedEvents(" Vijayawada ", PageRequest.of(0, 10))
+                .getContent()).hasSize(1);
         when(eventRepository.searchByStatusAndTitleOrVenue(
                 EventStatus.PUBLISHED, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of()));
-
-        var result = eventService.getPublishedEvents("   ", PageRequest.of(0, 10));
-
-        assertThat(result.getContent()).isEmpty();
-        verify(eventRepository).searchByStatusAndTitleOrVenue(
-                EventStatus.PUBLISHED, null, PageRequest.of(0, 10));
+        assertThat(eventService.getPublishedEvents("  ", PageRequest.of(0, 10)).getContent()).isEmpty();
     }
 }
