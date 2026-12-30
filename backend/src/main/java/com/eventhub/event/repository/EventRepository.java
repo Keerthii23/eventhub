@@ -84,6 +84,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
                     :search is null
                     or lower(event.title) like lower(concat('%', :search, '%'))
                     or lower(event.venue) like lower(concat('%', :search, '%'))
+                    or lower(coalesce(event.description, '')) like lower(concat('%', :search, '%'))
               )
             """)
     Page<Event> searchByStatusAndTitleOrVenue(
@@ -96,7 +97,8 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             where event.status = :status
               and (:search is null
                    or lower(event.title) like lower(concat('%', :search, '%'))
-                   or lower(event.venue) like lower(concat('%', :search, '%')))
+                   or lower(event.venue) like lower(concat('%', :search, '%'))
+                   or lower(coalesce(event.description, '')) like lower(concat('%', :search, '%')))
               and (:fromInclusive is null or event.startAt >= :fromInclusive)
               and (:toExclusive is null or event.startAt < :toExclusive)
             """)
