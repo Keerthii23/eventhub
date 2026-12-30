@@ -21,7 +21,6 @@ class OrganizerTicketCheckInCsvExporterTests {
 
         assertThat(output.toString())
                 .contains("\"ticket_code\",\"booking_reference\",\"attendee_name\",\"attendee_email\",\"checked_in_at\"")
-                .contains("\"T-1\",\"B-1\",\"A \"\"Guest\"\"",\"guest@example.com\",\"2026-12-30T10:15\"");
+                .contains("\"T-1\",\"B-1\",\"A \"\"Guest\"\"\",\"guest@example.com\",\"2026-12-30T10:15\"");
     }
-}
 }
