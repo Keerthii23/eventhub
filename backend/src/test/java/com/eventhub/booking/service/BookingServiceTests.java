@@ -7,6 +7,7 @@ import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.BookingResponse;
+import com.eventhub.booking.dto.AttendeeBookingExportRow;
 import com.eventhub.booking.dto.CreateBookingRequest;
 import com.eventhub.booking.dto.OrganizerAttendeeExportRow;
 import com.eventhub.booking.exception.BookingNotFoundException;
@@ -215,6 +216,20 @@ class BookingServiceTests {
         verify(bookingRepository).findAllByAccountEmail(ATTENDEE_EMAIL, pageable);
     }
 
+
+    @Test
+    void exportsOnlyTheAuthenticatedAttendeesBookingSummaryRows() {
+        PageRequest pageable = PageRequest.of(0, 500);
+        AttendeeBookingExportRow row = new AttendeeBookingExportRow(
+                "booking-ref", "Developer Summit", 2, BookingStatus.CONFIRMED, LocalDateTime.now());
+        when(bookingRepository.findAttendeeBookingExportRows(ATTENDEE_EMAIL, pageable))
+                .thenReturn(new PageImpl<>(List.of(row), pageable, 1));
+
+        var result = bookingService.exportMyBookings(ATTENDEE_EMAIL, pageable);
+
+        assertThat(result.getContent()).containsExactly(row);
+        verify(bookingRepository).findAttendeeBookingExportRows(ATTENDEE_EMAIL, pageable);
+    }
 
     @Test
     void returnsAttendeeBookingsOnlyForTheOrganizerWhoOwnsTheEvent() {
