@@ -1,0 +1,51 @@
+package com.eventhub.event.controller;
+
+import com.eventhub.event.domain.EventStatus;
+import com.eventhub.event.dto.CreateEventRequest;
+import com.eventhub.event.dto.EventResponse;
+import com.eventhub.event.service.EventService;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class EventControllerTests {
+
+    private final EventService eventService = mock(EventService.class);
+    private final EventController controller = new EventController(eventService);
+
+    @Test
+    void delegatesPublicDiscoveryWithSearchAndPaging() {
+        var pageable = PageRequest.of(0, 20);
+        when(eventService.getPublishedEvents("java", pageable))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        var response = controller.discoverEvents("java", pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(eventService).getPublishedEvents("java", pageable);
+    }
+
+    @Test
+    void delegatesEventCreationToApplicationService() {
+        LocalDateTime start = LocalDateTime.now().plusDays(2);
+        CreateEventRequest request = new CreateEventRequest(
+                "Java Meetup", null, "Guntur", start, start.plusHours(2), 80);
+        EventResponse expected = new EventResponse(
+                7L, "Java Meetup", null, "Guntur", start, start.plusHours(2),
+                80, EventStatus.DRAFT, start.minusDays(1), start.minusDays(1));
+        when(eventService.createEvent(request)).thenReturn(expected);
+
+        EventResponse response = controller.createEvent(request);
+
+        assertThat(response).isEqualTo(expected);
+        verify(eventService).createEvent(request);
+    }
+}
