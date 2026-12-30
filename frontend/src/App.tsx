@@ -90,6 +90,13 @@ function formatTime(value: string): string {
   return Number.isNaN(date.getTime()) ? '' : timeFormatter.format(date);
 }
 
+function toDateTimeLocal(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
 function createBasicAuthorization(email: string, password: string): string {
   const bytes = new TextEncoder().encode(`${email}:${password}`);
   let binary = '';
@@ -136,6 +143,7 @@ function App() {
   const [organizerReloadKey, setOrganizerReloadKey] = useState(0);
   const [organizerActionId, setOrganizerActionId] = useState<number | null>(null);
   const [organizerFormOpen, setOrganizerFormOpen] = useState(false);
+  const [editingOrganizerEventId, setEditingOrganizerEventId] = useState<number | null>(null);
   const [organizerTitle, setOrganizerTitle] = useState('');
   const [organizerDescription, setOrganizerDescription] = useState('');
   const [organizerVenue, setOrganizerVenue] = useState('');
@@ -368,23 +376,47 @@ function App() {
     setOrganizerEventsError('');
   }
 
+  function openOrganizerEventEditor(event: EventItem) {
+    setEditingOrganizerEventId(event.id);
+    setOrganizerTitle(event.title);
+    setOrganizerDescription(event.description ?? '');
+    setOrganizerVenue(event.venue);
+    setOrganizerStartAt(toDateTimeLocal(event.startAt));
+    setOrganizerEndAt(toDateTimeLocal(event.endAt));
+    setOrganizerCapacity(event.capacity);
+    setOrganizerFormOpen(true);
+    setOrganizerEventsError('');
+  }
+
+  function resetOrganizerEventForm() {
+    setEditingOrganizerEventId(null);
+    setOrganizerTitle('');
+    setOrganizerDescription('');
+    setOrganizerVenue('');
+    setOrganizerStartAt('');
+    setOrganizerEndAt('');
+    setOrganizerCapacity(50);
+  }
+
   async function handleCreateOrganizerEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!authorization) return;
     setOrganizerSaving(true);
     setOrganizerEventsError('');
+    const editing = editingOrganizerEventId !== null;
     try {
-      const response = await fetch('/api/v1/events', {
-        method: 'POST',
+      const response = await fetch(editing ? '/api/v1/events/' + editingOrganizerEventId : '/api/v1/events', {
+        method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: authorization },
         body: JSON.stringify({ title: organizerTitle.trim(), description: organizerDescription.trim() || null, venue: organizerVenue.trim(), startAt: new Date(organizerStartAt).toISOString(), endAt: new Date(organizerEndAt).toISOString(), capacity: organizerCapacity }),
       });
       const result = await response.json().catch(() => null) as EventItem & ApiError | null;
       if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
-      if (!response.ok) throw new Error(result?.message || 'We could not create this event.');
-      setOrganizerTitle(''); setOrganizerDescription(''); setOrganizerVenue(''); setOrganizerStartAt(''); setOrganizerEndAt(''); setOrganizerCapacity(50);
+      if (!response.ok) throw new Error(result?.message || (editing ? 'We could not update this event.' : 'We could not create this event.'));
+      resetOrganizerEventForm();
       setOrganizerFormOpen(false);
       setOrganizerReloadKey((current) => current + 1);
+      setReloadKey((current) => current + 1);
     } catch (requestError) {
       setOrganizerEventsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
     } finally { setOrganizerSaving(false); }
@@ -720,7 +752,7 @@ function App() {
             <h2 id="organizer-dashboard-title">Organizer <em>studio.</em></h2>
             <div className="organizer-toolbar">
               <p className="booking-event-meta">{organizerEvents.length} events in your workspace</p>
-              <button className="booking-submit organizer-create-toggle" type="button" onClick={() => setOrganizerFormOpen((open) => !open)}>{organizerFormOpen ? 'Close form' : '＋ Create event'}</button>
+              <button className="booking-submit organizer-create-toggle" type="button" onClick={() => { if (organizerFormOpen) { resetOrganizerEventForm(); setOrganizerFormOpen(false); } else { resetOrganizerEventForm(); setOrganizerFormOpen(true); } }}>{organizerFormOpen ? 'Close form' : '＋ Create event'}</button>
             </div>
             {organizerEventsError && <p className="booking-error" role="alert">{organizerEventsError}</p>}
             {organizerFormOpen && (
@@ -737,7 +769,7 @@ function App() {
                 <input id="organizer-event-end" type="datetime-local" required min={organizerStartAt || undefined} value={organizerEndAt} onChange={(event) => setOrganizerEndAt(event.target.value)} />
                 <label htmlFor="organizer-event-capacity">Capacity</label>
                 <input id="organizer-event-capacity" type="number" min={1} max={100000} required value={organizerCapacity} onChange={(event) => setOrganizerCapacity(Number(event.target.value))} />
-                <button className="booking-submit" type="submit" disabled={organizerSaving || !organizerStartAt || !organizerEndAt || new Date(organizerEndAt) <= new Date(organizerStartAt)}>{organizerSaving ? 'Creating event…' : 'Create draft event'}</button>
+                <button className="booking-submit" type="submit" disabled={organizerSaving || !organizerStartAt || !organizerEndAt || new Date(organizerEndAt) <= new Date(organizerStartAt)}>{organizerSaving ? (editingOrganizerEventId === null ? 'Creating event…' : 'Saving changes…') : editingOrganizerEventId === null ? 'Create draft event' : 'Save event changes'}</button>
               </form>
             )}
             {organizerEventsLoading && <div className="booking-history-state">Loading your events…</div>}
@@ -768,7 +800,8 @@ function App() {
                     <div className="organizer-event-actions">
                       <button type="button" onClick={() => void loadOrganizerAttendees(event.id)} disabled={organizerAttendeesLoading && selectedAttendeeEventId === event.id}>View attendees</button>
                       <button type="button" onClick={() => void loadOrganizerAnalytics(event.id)} disabled={organizerAnalyticsLoadingId === event.id}>{organizerAnalyticsLoadingId === event.id ? 'Loading insights…' : 'View insights'}</button>
-                      {event.status === 'DRAFT' && <button type="button" disabled={organizerActionId !== null} onClick={() => void handleOrganizerLifecycle(event.id, 'publish')}>{organizerActionId === event.id ? 'Updating…' : 'Publish event'}</button>}
+                      {event.status === 'DRAFT' && <button type="button" disabled={organizerActionId !== null || organizerSaving} onClick={() => openOrganizerEventEditor(event)}>Edit draft</button>}
+                      {event.status === 'DRAFT' && <button type="button" disabled={organizerActionId !== null || organizerSaving} onClick={() => void handleOrganizerLifecycle(event.id, 'publish')}>{organizerActionId === event.id ? 'Updating…' : 'Publish event'}</button>}
                       {event.status === 'PUBLISHED' && <button type="button" disabled={organizerActionId !== null} onClick={() => void handleOrganizerLifecycle(event.id, 'cancel')}>{organizerActionId === event.id ? 'Updating…' : 'Cancel event'}</button>}
                     </div>
                     {selectedAttendeeEventId === event.id && (
