@@ -23,6 +23,8 @@ import static org.mockito.Mockito.when;
 
 class TicketServiceTests {
 
+    private static final String ORGANIZER_EMAIL = "host@example.com";
+
     private TicketRepository ticketRepository;
     private TicketServiceImpl ticketService;
     private Ticket activeTicket;
@@ -40,10 +42,10 @@ class TicketServiceTests {
 
     @Test
     void checksInActiveTicket() {
-        when(ticketRepository.findByTicketCodeForUpdate("ticket-code"))
+        when(ticketRepository.findByTicketCodeAndOrganizerEmailForUpdate("ticket-code", ORGANIZER_EMAIL))
                 .thenReturn(Optional.of(activeTicket));
 
-        TicketResponse response = ticketService.checkIn(" ticket-code ");
+        TicketResponse response = ticketService.checkIn(" ticket-code ", ORGANIZER_EMAIL);
 
         assertThat(response.status()).isEqualTo(TicketStatus.USED);
         verify(ticketRepository).findByTicketCodeForUpdate("ticket-code");
@@ -55,16 +57,26 @@ class TicketServiceTests {
         when(ticketRepository.findByTicketCodeForUpdate("ticket-code"))
                 .thenReturn(Optional.of(activeTicket));
 
-        assertThatThrownBy(() -> ticketService.checkIn("ticket-code"))
+        assertThatThrownBy(() -> ticketService.checkIn("ticket-code", ORGANIZER_EMAIL))
                 .isInstanceOf(TicketStateConflictException.class);
     }
 
     @Test
     void rejectsUnknownTicketCode() {
-        when(ticketRepository.findByTicketCodeForUpdate("missing"))
+        when(ticketRepository.findByTicketCodeAndOrganizerEmailForUpdate("missing", ORGANIZER_EMAIL))
                 .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> ticketService.checkIn("missing"))
+        assertThatThrownBy(() -> ticketService.checkIn("missing", ORGANIZER_EMAIL))
                 .isInstanceOf(TicketNotFoundException.class);
     }
+
+    @Test
+    void doesNotExposeTicketsBelongingToAnotherOrganizer() {
+        when(ticketRepository.findByTicketCodeAndOrganizerEmailForUpdate(
+                "ticket-code", "different-host@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> ticketService.checkIn("ticket-code", "different-host@example.com"))
+                .isInstanceOf(TicketNotFoundException.class);
+    }
+
 }
