@@ -3,10 +3,12 @@ package com.eventhub.booking.service.impl;
 import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.domain.Ticket;
+import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.dto.CreateBookingRequest;
 import com.eventhub.booking.dto.TicketResponse;
 import com.eventhub.booking.exception.BookingNotFoundException;
+import com.eventhub.booking.exception.BookingStateConflictException;
 import com.eventhub.booking.exception.EventCapacityExceededException;
 import com.eventhub.booking.repository.BookingRepository;
 import com.eventhub.booking.repository.TicketRepository;
@@ -76,6 +78,31 @@ public class BookingServiceImpl implements BookingService {
     public BookingResponse getBooking(Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
+        return toResponse(booking);
+    }
+
+    @Override
+    public BookingResponse cancelBooking(Long bookingId) {
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException(bookingId));
+
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new BookingStateConflictException("Only confirmed bookings can be cancelled");
+        }
+
+        eventRepository.findByIdForUpdate(booking.getEvent().getId())
+                .orElseThrow(() -> new EventNotFoundException(booking.getEvent().getId()));
+
+        List<Ticket> tickets = ticketRepository.findByBookingIdForUpdate(bookingId);
+        boolean hasNonActiveTicket = tickets.stream()
+                .anyMatch(ticket -> ticket.getStatus() != TicketStatus.ACTIVE);
+        if (hasNonActiveTicket) {
+            throw new BookingStateConflictException(
+                    "A booking cannot be cancelled after one of its tickets has been used or voided");
+        }
+
+        booking.cancel();
+        tickets.forEach(Ticket::voidTicket);
         return toResponse(booking);
     }
 
