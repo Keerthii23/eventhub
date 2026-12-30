@@ -177,6 +177,7 @@ function App() {
   const [organizerAttendeesLoading, setOrganizerAttendeesLoading] = useState(false);
   const [organizerAttendeesError, setOrganizerAttendeesError] = useState('');
   const [organizerExportingEventId, setOrganizerExportingEventId] = useState<number | null>(null);
+  const [organizerDashboardExporting, setOrganizerDashboardExporting] = useState(false);
   const [checkingInTicketCode, setCheckingInTicketCode] = useState<string | null>(null);
   const [organizerAnalytics, setOrganizerAnalytics] = useState<Record<number, OrganizerEventAnalytics>>({});
   const [organizerAnalyticsLoadingId, setOrganizerAnalyticsLoadingId] = useState<number | null>(null);
@@ -553,6 +554,35 @@ function App() {
       setOrganizerAttendeesError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
     } finally {
       setOrganizerExportingEventId(null);
+    }
+  }
+
+  async function handleOrganizerDashboardExport() {
+    if (!authorization) return;
+    setOrganizerDashboardExporting(true);
+    setOrganizerEventsError('');
+    try {
+      const response = await fetch('/api/v1/organizer/dashboard/export', {
+        headers: { Accept: 'text/csv', Authorization: authorization },
+      });
+      if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+      if (!response.ok) {
+        const result = await response.json().catch(() => null) as ApiError | null;
+        throw new Error(result?.message || 'We could not export your dashboard summary.');
+      }
+      const csv = await response.blob();
+      const downloadUrl = URL.createObjectURL(csv);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = 'eventhub-organizer-dashboard.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    } catch (requestError) {
+      setOrganizerEventsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+    } finally {
+      setOrganizerDashboardExporting(false);
     }
   }
 
