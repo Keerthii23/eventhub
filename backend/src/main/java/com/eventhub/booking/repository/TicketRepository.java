@@ -31,6 +31,20 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             @Param("attendeeEmail") String attendeeEmail);
 
     @Query("""
+            select ticket from Ticket ticket
+            join fetch ticket.booking booking
+            join booking.account account
+            where booking.id = :bookingId
+              and lower(account.email) = lower(:attendeeEmail)
+              and (:status is null or ticket.status = :status)
+            order by ticket.issuedAt asc, ticket.id asc
+            """)
+    List<Ticket> findByBookingIdAndAttendeeEmailAndStatus(
+            @Param("bookingId") Long bookingId,
+            @Param("attendeeEmail") String attendeeEmail,
+            @Param("status") TicketStatus status);
+
+    @Query("""
             select new com.eventhub.booking.dto.OrganizerTicketCheckInRow(
                 ticket.ticketCode,
                 booking.bookingReference,

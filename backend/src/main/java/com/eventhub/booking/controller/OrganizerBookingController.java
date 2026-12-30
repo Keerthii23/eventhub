@@ -25,6 +25,8 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 /** Read-only attendee reservation view and export for the organizer who owns an event. */
 @RestController
@@ -44,16 +46,24 @@ public class OrganizerBookingController {
             @AuthenticationPrincipal UserDetails organizer,
             @RequestParam(required = false) BookingStatus status,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @PageableDefault(size = 20, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return bookingService.searchEventBookings(eventId, organizer.getUsername(), status, search, pageable);
+        return bookingService.searchEventBookings(
+                eventId, organizer.getUsername(), status, search, fromDate, toDate, pageable);
     }
 
     @GetMapping(value = "/export", produces = "text/csv")
     public ResponseEntity<StreamingResponseBody> exportEventAttendees(
             @PathVariable Long eventId,
             @AuthenticationPrincipal UserDetails organizer,
-            @RequestParam(required = false) BookingStatus status) {
+            @RequestParam(required = false) BookingStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
         StreamingResponseBody stream = output -> {
             try (BufferedWriter writer = new BufferedWriter(
                     new OutputStreamWriter(output, StandardCharsets.UTF_8))) {
@@ -65,7 +75,7 @@ public class OrganizerBookingController {
                 do {
                     Pageable pageable = PageRequest.of(pageNumber, EXPORT_PAGE_SIZE,
                             Sort.by(Sort.Direction.DESC, "bookedAt"));
-                    page = bookingService.exportEventAttendees(eventId, organizer.getUsername(), status, pageable);
+                    page = bookingService.exportEventAttendees(eventId, organizer.getUsername(), status, fromDate, toDate, pageable);
                     for (OrganizerAttendeeExportRow row : page.getContent()) {
                         writeCsvRow(writer, row);
                     }

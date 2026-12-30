@@ -132,8 +132,8 @@ class EventServiceTests {
     void searchesOrganizerEventsByStatusAndNormalizedTextWithoutLeavingOwnerScope() {
         var pageable = PageRequest.of(0, 10);
         ownedEvent.setStatus(EventStatus.PUBLISHED);
-        when(eventRepository.searchOrganizerEvents(
-                ORGANIZER_EMAIL, EventStatus.PUBLISHED, "conference", pageable))
+        when(eventRepository.searchOrganizerEventsByDateRange(
+                ORGANIZER_EMAIL, EventStatus.PUBLISHED, "conference", null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(ownedEvent), pageable, 1));
 
         var response = eventService.searchOrganizerEvents(
@@ -141,20 +141,20 @@ class EventServiceTests {
 
         assertThat(response.getContent()).hasSize(1);
         assertThat(response.getContent().getFirst().title()).isEqualTo("Tech Conference");
-        verify(eventRepository).searchOrganizerEvents(
-                ORGANIZER_EMAIL, EventStatus.PUBLISHED, "conference", pageable);
+        verify(eventRepository).searchOrganizerEventsByDateRange(
+                ORGANIZER_EMAIL, EventStatus.PUBLISHED, "conference", null, null, pageable);
     }
 
     @Test
     void treatsBlankOrganizerSearchAsNoTextFilter() {
         var pageable = PageRequest.of(0, 10);
-        when(eventRepository.searchOrganizerEvents(ORGANIZER_EMAIL, null, null, pageable))
+        when(eventRepository.searchOrganizerEventsByDateRange(ORGANIZER_EMAIL, null, null, null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(ownedEvent), pageable, 1));
 
         var response = eventService.searchOrganizerEvents(ORGANIZER_EMAIL, null, "   ", pageable);
 
         assertThat(response.getContent()).hasSize(1);
-        verify(eventRepository).searchOrganizerEvents(ORGANIZER_EMAIL, null, null, pageable);
+        verify(eventRepository).searchOrganizerEventsByDateRange(ORGANIZER_EMAIL, null, null, null, null, pageable);
     }
 
     @Test
@@ -367,4 +367,16 @@ class EventServiceTests {
         verify(eventRepository, never()).delete(any(Event.class));
     }
 
+
+    @Test
+    void rejectsOrganizerEventDateRangeWhenStartIsAfterEnd() {
+        assertThatThrownBy(() -> eventService.searchOrganizerEvents(
+                ORGANIZER_EMAIL, EventStatus.DRAFT, null,
+                LocalDate.of(2027, 4, 2), LocalDate.of(2027, 4, 1),
+                PageRequest.of(0, 10)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("on or before");
+        verify(eventRepository, never()).searchOrganizerEventsByDateRange(
+                any(), any(), any(), any(), any(), any());
+    }
 }

@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import com.eventhub.booking.export.OrganizerTicketCsvExporter;
+import com.eventhub.booking.export.OrganizerTicketCheckInCsvExporter;
 import com.eventhub.booking.service.TicketService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -113,4 +114,38 @@ public class OrganizerTicketController {
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(stream);
     }
+    @GetMapping(value = "/check-ins/export", produces = "text/csv")
+    public ResponseEntity<StreamingResponseBody> exportCheckInHistory(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal UserDetails organizer,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
+        StreamingResponseBody stream = output -> {
+            try (BufferedWriter writer = new BufferedWriter(
+                    new OutputStreamWriter(output, StandardCharsets.UTF_8))) {
+                OrganizerTicketCheckInCsvExporter.writeHeader(writer);
+                int pageNumber = 0;
+                Page<OrganizerTicketCheckInRow> page;
+                do {
+                    Pageable pageable = PageRequest.of(pageNumber, 500,
+                            Sort.by(Sort.Direction.DESC, "checkedInAt"));
+                    page = ticketService.getEventCheckInHistory(eventId, organizer.getUsername(),
+                            fromDate == null ? null : fromDate.atStartOfDay(),
+                            toDate == null ? null : toDate.plusDays(1).atStartOfDay(), pageable);
+                    OrganizerTicketCheckInCsvExporter.writeRows(writer, page.getContent());
+                    pageNumber++;
+                } while (page.hasNext());
+            }
+        };
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"event-" + eventId + "-check-in-history.csv\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(stream);
+    }
+
 }

@@ -53,6 +53,24 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             Pageable pageable);
 
     @Query("""
+            select event from Event event
+            join event.organizer organizer
+            where lower(organizer.email) = lower(:organizerEmail)
+              and (:status is null or event.status = :status)
+              and (:search is null or lower(event.title) like lower(concat('%', :search, '%'))
+                   or lower(event.venue) like lower(concat('%', :search, '%')))
+              and (:fromInclusive is null or event.startAt >= :fromInclusive)
+              and (:toExclusive is null or event.startAt < :toExclusive)
+            """)
+    Page<Event> searchOrganizerEventsByDateRange(
+            @Param("organizerEmail") String organizerEmail,
+            @Param("status") EventStatus status,
+            @Param("search") String search,
+            @Param("fromInclusive") LocalDateTime fromInclusive,
+            @Param("toExclusive") LocalDateTime toExclusive,
+            Pageable pageable);
+
+    @Query("""
             select count(event)
             from Event event
             join event.organizer organizer

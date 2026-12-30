@@ -27,6 +27,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
@@ -34,6 +35,7 @@ import java.util.stream.StreamSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -239,8 +241,8 @@ class BookingServiceTests {
         Booking booking = new Booking(publishedEvent, attendee, 1);
         ReflectionTestUtils.setField(booking, "id", 50L);
         PageRequest pageable = PageRequest.of(0, 10);
-        when(bookingRepository.searchAttendeeBookings(
-                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", pageable))
+        when(bookingRepository.searchAttendeeBookingsByDateRange(
+                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(booking), pageable, 1));
         when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(50L)).thenReturn(List.of());
 
@@ -248,8 +250,8 @@ class BookingServiceTests {
                 ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "  summit  ", pageable);
 
         assertThat(result.getContent()).hasSize(1);
-        verify(bookingRepository).searchAttendeeBookings(
-                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", pageable);
+        verify(bookingRepository).searchAttendeeBookingsByDateRange(
+                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", null, null, pageable);
     }
 
     @Test
@@ -339,5 +341,17 @@ class BookingServiceTests {
         assertThat(result.getContent()).isEmpty();
         verify(bookingRepository).findEventBookingsByOrganizerEmailAndStatus(
                 72L, "host@example.com", BookingStatus.CANCELLED, pageable);
+    }
+
+    @Test
+    void rejectsInvalidAttendeeBookingDateRange() {
+        assertThatThrownBy(() -> bookingService.searchMyBookings(
+                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, null,
+                LocalDate.of(2027, 5, 2), LocalDate.of(2027, 5, 1),
+                PageRequest.of(0, 10)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("on or before");
+        verify(bookingRepository, never()).findAttendeeBookingsByDateRange(
+                any(), any(), any(), any(), any());
     }
 }

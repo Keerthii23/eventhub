@@ -22,12 +22,12 @@ class AttendeeTicketWalletControllerTests {
         var issuedAt = LocalDateTime.of(2026, 12, 30, 9, 0);
         var expected = List.of(new TicketResponse(
                 "ticket-code-1", TicketStatus.ACTIVE, issuedAt, null));
-        when(service.getBookingTickets(77L, "attendee@example.com")).thenReturn(expected);
+        when(service.getBookingTickets(77L, "attendee@example.com", null)).thenReturn(expected);
 
-        var response = controller.getBookingTickets(77L, attendee);
+        var response = controller.getBookingTickets(77L, attendee, null);
 
         assertThat(response).containsExactlyElementsOf(expected);
-        verify(service).getBookingTickets(77L, "attendee@example.com");
+        verify(service).getBookingTickets(77L, "attendee@example.com", null);
     }
 
     @Test
@@ -36,9 +36,9 @@ class AttendeeTicketWalletControllerTests {
         TicketController controller = new TicketController(service);
         var attendee = User.withUsername("other@example.com")
                 .password("unused").roles("ATTENDEE").build();
-        when(service.getBookingTickets(77L, "other@example.com")).thenReturn(List.of());
+        when(service.getBookingTickets(77L, "other@example.com", null)).thenReturn(List.of());
 
-        assertThat(controller.getBookingTickets(77L, attendee)).isEmpty();
-        verify(service).getBookingTickets(77L, "other@example.com");
+        assertThat(controller.getBookingTickets(77L, attendee, null)).isEmpty();
+        verify(service).getBookingTickets(77L, "other@example.com", null);
     }
 }
