@@ -13,6 +13,15 @@ type EventItem = {
   status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
 };
 
+type BookingTicket = { ticketCode: string; status: string };
+
+type BookingConfirmation = {
+  bookingReference: string;
+  eventTitle: string;
+  quantity: number;
+  tickets: BookingTicket[];
+};
+
 type EventPage = {
   content: EventItem[];
   totalPages: number;
@@ -54,6 +63,13 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const [attendeeName, setAttendeeName] = useState('');
+  const [attendeeEmail, setAttendeeEmail] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingError, setBookingError] = useState('');
+  const [bookingConfirmation, setBookingConfirmation] = useState<BookingConfirmation | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -97,6 +113,54 @@ function App() {
     event.preventDefault();
     setPage(0);
     setSearch(draftSearch.trim());
+  }
+
+  function openBooking(event: EventItem) {
+    setSelectedEvent(event);
+    setBookingError('');
+    setBookingConfirmation(null);
+    setQuantity(1);
+  }
+
+  function closeBooking() {
+    if (bookingLoading) return;
+    setSelectedEvent(null);
+    setBookingConfirmation(null);
+    setBookingError('');
+  }
+
+  async function handleBooking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedEvent) return;
+    setBookingLoading(true);
+    setBookingError('');
+    try {
+      const response = await fetch('/api/v1/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          eventId: selectedEvent.id,
+          attendeeName: attendeeName.trim(),
+          attendeeEmail: attendeeEmail.trim(),
+          quantity,
+        }),
+      });
+      const result = await response.json().catch(() => null) as BookingConfirmation & { message?: string } | null;
+      if (!response.ok) {
+        const message = result?.message || (response.status === 409
+          ? 'This event no longer has enough available places. Please adjust your ticket quantity.'
+          : 'We could not complete your booking. Please try again.');
+        throw new Error(message);
+      }
+      if (!result?.bookingReference || !Array.isArray(result.tickets)) {
+        throw new Error('The booking was submitted, but its confirmation could not be read. Please contact the event team before retrying.');
+      }
+      setBookingConfirmation(result);
+    } catch (requestError) {
+      setBookingError(requestError instanceof Error ? requestError.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBookingLoading(false);
+    }
   }
 
   return (
@@ -194,6 +258,9 @@ function App() {
                       <span><span aria-hidden="true">⌖</span> {event.venue}</span>
                       <span>{event.capacity} spots</span>
                     </div>
+                    <button className="booking-button" type="button" onClick={() => openBooking(event)}>
+                      Reserve your place <span aria-hidden="true">→</span>
+                    </button>
                   </div>
                 </article>
               ))}
@@ -228,6 +295,50 @@ function App() {
         <span>Discover. Connect. Experience.</span>
         <span>© {new Date().getFullYear()} EventHub</span>
       </footer>
+
+      {selectedEvent && (
+        <div className="booking-overlay" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) closeBooking();
+        }}>
+          <section className="booking-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-title">
+            <button className="booking-close" type="button" aria-label="Close booking" onClick={closeBooking} disabled={bookingLoading}>×</button>
+            {!bookingConfirmation ? (
+              <>
+                <p className="eyebrow">SAVE YOUR PLACE</p>
+                <h2 id="booking-title">Book your <em>experience.</em></h2>
+                <p className="booking-event-name">{selectedEvent.title}</p>
+                <p className="booking-event-meta">{formatDate(selectedEvent.startAt)} · {selectedEvent.venue}</p>
+                <form className="booking-form" onSubmit={handleBooking}>
+                  <label htmlFor="attendee-name">Full name</label>
+                  <input id="attendee-name" autoComplete="name" required maxLength={120} value={attendeeName} onChange={(event) => setAttendeeName(event.target.value)} placeholder="Your name" />
+                  <label htmlFor="attendee-email">Email address</label>
+                  <input id="attendee-email" type="email" autoComplete="email" required maxLength={254} value={attendeeEmail} onChange={(event) => setAttendeeEmail(event.target.value)} placeholder="you@example.com" />
+                  <label htmlFor="ticket-quantity">Number of tickets</label>
+                  <input id="ticket-quantity" type="number" min={1} step={1} required value={quantity} onChange={(event) => setQuantity(Math.max(1, Number(event.target.value)))} />
+                  {bookingError && <p className="booking-error" role="alert">{bookingError}</p>}
+                  <button className="booking-submit" type="submit" disabled={bookingLoading || quantity < 1 || !Number.isInteger(quantity)}>
+                    {bookingLoading ? 'Confirming reservation…' : 'Confirm booking'}
+                  </button>
+                </form>
+                <p className="booking-note">Your reservation is confirmed only after the booking succeeds.</p>
+              </>
+            ) : (
+              <div className="booking-success" aria-live="polite">
+                <span className="booking-success-mark" aria-hidden="true">✓</span>
+                <p className="eyebrow">YOU’RE ON THE LIST</p>
+                <h2 id="booking-title">Booking <em>confirmed.</em></h2>
+                <p>{bookingConfirmation.eventTitle} · {bookingConfirmation.quantity} {bookingConfirmation.quantity === 1 ? 'ticket' : 'tickets'}</p>
+                <div className="booking-reference"><span>BOOKING REFERENCE</span><strong>{bookingConfirmation.bookingReference}</strong></div>
+                <div className="ticket-list">
+                  <h3>Your ticket codes</h3>
+                  {bookingConfirmation.tickets.map((ticket) => <p key={ticket.ticketCode}>{ticket.ticketCode}</p>)}
+                </div>
+                <button className="booking-submit" type="button" onClick={closeBooking}>Done</button>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </main>
   );
 }
