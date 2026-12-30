@@ -128,6 +128,7 @@ function App() {
   const [organizerStartAt, setOrganizerStartAt] = useState('');
   const [organizerEndAt, setOrganizerEndAt] = useState('');
   const [organizerCapacity, setOrganizerCapacity] = useState(50);
+  const [organizerSaving, setOrganizerSaving] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
