@@ -38,6 +38,7 @@ class EventCalendarExporterTests {
 
         assertThat(calendar).doesNotContain("DESCRIPTION:");
     }
+
     @Test
     void escapesBackslashesBeforeCalendarSeparators() {
         var start = LocalDateTime.of(2027, 3, 5, 14, 0);
@@ -49,4 +50,21 @@ class EventCalendarExporterTests {
         assertThat(calendar).contains("SUMMARY:Room\\\\West\\, Annex\\; B\r\n");
     }
 
+    @Test
+    void foldsLongUtf8ContentLinesWithoutBreakingCalendarSyntax() {
+        var start = LocalDateTime.of(2027, 4, 8, 10, 0);
+        String longTitle = "Developer Conference " + "International ".repeat(8);
+        var event = new EventResponse(12L, longTitle, null, "Vijayawada",
+                start, start.plusHours(2), 150, EventStatus.PUBLISHED, start, start);
+
+        String calendar = EventCalendarExporter.toCalendar(event);
+
+        assertThat(calendar).contains("\r\n ");
+        for (String line : calendar.split("\r\n")) {
+            assertThat(line.getBytes(java.nio.charset.StandardCharsets.UTF_8).length)
+                    .isLessThanOrEqualTo(75);
+        }
+        assertThat(calendar).endsWith("END:VCALENDAR\r\n");
+        assertThat(calendar).doesNotEndWith("END:VCALENDAR\r\n\r\n");
+    }
 }
