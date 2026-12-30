@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.userdetails.User;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -25,13 +26,27 @@ class EventControllerTests {
     @Test
     void delegatesPublicDiscoveryWithSearchAndPaging() {
         var pageable = PageRequest.of(0, 20);
-        when(eventService.getPublishedEvents("java", pageable))
+        when(eventService.getPublishedEvents("java", null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of()));
 
-        var response = controller.discoverEvents("java", pageable);
+        var response = controller.discoverEvents("java", null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(eventService).getPublishedEvents("java", pageable);
+        verify(eventService).getPublishedEvents("java", null, null, pageable);
+    }
+
+    @Test
+    void delegatesDiscoveryDateRangeToTheEventService() {
+        var pageable = PageRequest.of(0, 20);
+        LocalDate from = LocalDate.of(2027, 1, 1);
+        LocalDate to = LocalDate.of(2027, 1, 31);
+        when(eventService.getPublishedEvents("java", from, to, pageable))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        var response = controller.discoverEvents("java", from, to, pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(eventService).getPublishedEvents("java", from, to, pageable);
     }
 
     @Test
