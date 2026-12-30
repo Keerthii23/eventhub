@@ -52,10 +52,14 @@ public class OrganizerAnalyticsServiceImpl implements OrganizerAnalyticsService 
                 organizerEmail, TicketStatus.USED);
         long totalEvents = drafts + published + cancelledEvents;
 
+        java.math.BigDecimal utilization = capacity == 0 ? java.math.BigDecimal.ZERO
+                : java.math.BigDecimal.valueOf(registeredAttendees)
+                    .multiply(java.math.BigDecimal.valueOf(100))
+                    .divide(java.math.BigDecimal.valueOf(capacity), 2, java.math.RoundingMode.HALF_UP);
         return new OrganizerDashboardSummary(
                 totalEvents, drafts, published, cancelledEvents, capacity,
                 confirmedBookings, cancelledBookings, registeredAttendees,
-                activeTickets, checkedInTickets, Math.max(0L, capacity - registeredAttendees));
+                activeTickets, checkedInTickets, Math.max(0L, capacity - registeredAttendees), utilization);
     }
 
     @Override

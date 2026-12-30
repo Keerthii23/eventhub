@@ -21,7 +21,7 @@ class OrganizerDashboardControllerTests {
         UserDetails organizer = mock(UserDetails.class);
         when(organizer.getUsername()).thenReturn("host@example.com");
         when(analyticsService.getDashboardSummary("host@example.com")).thenReturn(
-                new OrganizerDashboardSummary(4, 1, 2, 1, 250, 20, 3, 60, 45, 15, 190));
+                new OrganizerDashboardSummary(4, 1, 2, 1, 250, 20, 3, 60, 45, 15, 190, java.math.BigDecimal.valueOf(24)));
         OrganizerDashboardController controller = new OrganizerDashboardController(analyticsService);
 
         var response = controller.exportDashboardSummary(organizer);

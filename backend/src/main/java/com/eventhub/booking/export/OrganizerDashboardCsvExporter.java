@@ -26,7 +26,8 @@ public final class OrganizerDashboardCsvExporter {
                 List.of("Registered attendees", Long.toString(summary.registeredAttendees())),
                 List.of("Active tickets", Long.toString(summary.activeTickets())),
                 List.of("Checked-in tickets", Long.toString(summary.checkedInTickets())),
-                List.of("Remaining capacity", Long.toString(summary.remainingCapacity())));
+                List.of("Remaining capacity", Long.toString(summary.remainingCapacity())),
+                List.of("Capacity utilization (%)", summary.capacityUtilizationPercentage().toPlainString()));
 
         StringBuilder csv = new StringBuilder();
         appendRow(csv, HEADERS);

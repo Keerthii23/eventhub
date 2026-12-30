@@ -95,6 +95,7 @@ class OrganizerAnalyticsServiceTests {
         assertThat(result.activeTickets()).isEqualTo(75L);
         assertThat(result.checkedInTickets()).isEqualTo(45L);
         assertThat(result.remainingCapacity()).isEqualTo(380L);
+        assertThat(result.capacityUtilizationPercentage()).isEqualByComparingTo("24.00");
         verify(eventRepository).sumCapacityByOrganizerEmail(ORGANIZER_EMAIL);
     }
 
@@ -121,4 +122,11 @@ class OrganizerAnalyticsServiceTests {
         assertThatThrownBy(() -> analyticsService.getEventAnalytics(31L, "other@example.com"))
                 .isInstanceOf(EventNotFoundException.class);
     }
+    @Test
+    void reportsZeroCapacityUtilizationWhenOrganizerHasNoEvents() {
+        when(eventRepository.sumCapacityByOrganizerEmail(ORGANIZER_EMAIL)).thenReturn(0L);
+        var result = analyticsService.getDashboardSummary(ORGANIZER_EMAIL);
+        assertThat(result.capacityUtilizationPercentage()).isEqualByComparingTo("0.00");
+    }
+
 }
