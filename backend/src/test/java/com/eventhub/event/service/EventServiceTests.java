@@ -3,6 +3,8 @@ package com.eventhub.event.service;
 import com.eventhub.account.domain.Account;
 import com.eventhub.account.domain.AccountRole;
 import com.eventhub.account.repository.AccountRepository;
+import com.eventhub.booking.domain.BookingStatus;
+import com.eventhub.booking.repository.BookingRepository;
 import com.eventhub.event.domain.Event;
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
@@ -31,6 +33,7 @@ class EventServiceTests {
     private static final String ORGANIZER_EMAIL = "host@example.com";
     private EventRepository eventRepository;
     private AccountRepository accountRepository;
+    private BookingRepository bookingRepository;
     private EventServiceImpl eventService;
     private Account organizer;
     private Event ownedEvent;
@@ -39,7 +42,8 @@ class EventServiceTests {
     void setUp() {
         eventRepository = mock(EventRepository.class);
         accountRepository = mock(AccountRepository.class);
-        eventService = new EventServiceImpl(eventRepository, new EventMapper(), accountRepository);
+        bookingRepository = mock(BookingRepository.class);
+        eventService = new EventServiceImpl(eventRepository, new EventMapper(), accountRepository, bookingRepository);
         organizer = new Account("Event Host", ORGANIZER_EMAIL, "encoded", AccountRole.ORGANIZER);
         when(accountRepository.findByEmailIgnoreCase(ORGANIZER_EMAIL)).thenReturn(Optional.of(organizer));
         LocalDateTime start = LocalDateTime.now().plusDays(4);
@@ -73,6 +77,41 @@ class EventServiceTests {
                 "attendee@example.com"))
                 .isInstanceOf(com.eventhub.account.exception.AccountNotFoundException.class);
         verify(eventRepository, never()).save(any(Event.class));
+    }
+
+    @Test
+    void rejectsCapacityReductionBelowConfirmedAttendeeCount() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(bookingRepository.sumQuantityByEventAndStatuses(7L, List.of(BookingStatus.CONFIRMED)))
+                .thenReturn(120L);
+        LocalDateTime start = LocalDateTime.now().plusDays(2);
+        var request = new com.eventhub.event.dto.UpdateEventRequest(
+                "Tech Conference", "Updated details", "Vijayawada",
+                start, start.plusHours(2), 100);
+
+        assertThatThrownBy(() -> eventService.updateEvent(7L, request, ORGANIZER_EMAIL))
+                .isInstanceOf(com.eventhub.booking.exception.EventCapacityExceededException.class)
+                .hasMessageContaining("120 attendees");
+        verify(eventRepository, never()).save(any(Event.class));
+    }
+
+    @Test
+    void allowsCapacityToRemainAtOrAboveConfirmedAttendeeCount() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(bookingRepository.sumQuantityByEventAndStatuses(7L, List.of(BookingStatus.CONFIRMED)))
+                .thenReturn(120L);
+        when(eventRepository.save(ownedEvent)).thenReturn(ownedEvent);
+        LocalDateTime start = LocalDateTime.now().plusDays(2);
+        var request = new com.eventhub.event.dto.UpdateEventRequest(
+                "Tech Conference", "Updated details", "Vijayawada",
+                start, start.plusHours(2), 120);
+
+        var response = eventService.updateEvent(7L, request, ORGANIZER_EMAIL);
+
+        assertThat(response.capacity()).isEqualTo(120);
+        verify(eventRepository).save(ownedEvent);
     }
 
     @Test
