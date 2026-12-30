@@ -86,6 +86,21 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public com.eventhub.booking.dto.AttendeeBookingSummary getMyBookingSummary(String authenticatedEmail) {
+        long confirmedBookings = bookingRepository.countByAttendeeEmailAndStatus(
+                authenticatedEmail, BookingStatus.CONFIRMED);
+        long cancelledBookings = bookingRepository.countByAttendeeEmailAndStatus(
+                authenticatedEmail, BookingStatus.CANCELLED);
+        long confirmedSeats = bookingRepository.sumQuantityByAttendeeEmailAndStatus(
+                authenticatedEmail, BookingStatus.CONFIRMED);
+        long cancelledSeats = bookingRepository.sumQuantityByAttendeeEmailAndStatus(
+                authenticatedEmail, BookingStatus.CANCELLED);
+        return new com.eventhub.booking.dto.AttendeeBookingSummary(
+                confirmedBookings, cancelledBookings, confirmedSeats, cancelledSeats);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<BookingResponse> getMyBookings(String authenticatedEmail, Pageable pageable) {
         return bookingRepository.findAllByAccountEmail(authenticatedEmail, pageable)
                 .map(this::toResponse);

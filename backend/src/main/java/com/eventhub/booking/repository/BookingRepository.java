@@ -268,4 +268,26 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     long sumQuantityByEventAndStatuses(
             @Param("eventId") Long eventId,
             @Param("statuses") Collection<BookingStatus> statuses);
+    @Query("""
+            select count(booking)
+            from Booking booking
+            join booking.account account
+            where lower(account.email) = lower(:attendeeEmail)
+              and booking.status = :status
+            """)
+    long countByAttendeeEmailAndStatus(
+            @Param("attendeeEmail") String attendeeEmail,
+            @Param("status") BookingStatus status);
+
+    @Query("""
+            select coalesce(sum(booking.quantity), 0)
+            from Booking booking
+            join booking.account account
+            where lower(account.email) = lower(:attendeeEmail)
+              and booking.status = :status
+            """)
+    long sumQuantityByAttendeeEmailAndStatus(
+            @Param("attendeeEmail") String attendeeEmail,
+            @Param("status") BookingStatus status);
+
 }
