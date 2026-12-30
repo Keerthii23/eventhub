@@ -68,6 +68,7 @@ class OrganizerAnalyticsServiceTests {
         assertThat(result.checkedInTickets()).isEqualTo(12L);
         assertThat(result.remainingCapacity()).isEqualTo(70L);
         assertThat(result.checkInRatePercentage()).isEqualByComparingTo("40.00");
+        assertThat(result.cancellationRatePercentage()).isEqualByComparingTo("14.29");
         verify(eventRepository).findByIdAndOrganizerEmail(31L, ORGANIZER_EMAIL);
     }
 
