@@ -62,8 +62,16 @@ public class TicketServiceImpl implements TicketService {
     @Transactional(readOnly = true)
     public Page<OrganizerTicketCheckInRow> getEventCheckInHistory(
             Long eventId, String organizerEmail, Pageable pageable) {
+        return getEventCheckInHistory(eventId, organizerEmail, null, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrganizerTicketCheckInRow> getEventCheckInHistory(
+            Long eventId, String organizerEmail, java.time.LocalDateTime fromInclusive,
+            java.time.LocalDateTime toExclusive, Pageable pageable) {
         return ticketRepository.findCheckInHistoryByEventIdAndOrganizerEmail(
-                eventId, organizerEmail, pageable);
+                eventId, organizerEmail, fromInclusive, toExclusive, pageable);
     }
 
     @Override

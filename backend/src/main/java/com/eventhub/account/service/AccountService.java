@@ -9,4 +9,6 @@ public interface AccountService {
     AccountResponse register(RegisterAccountRequest request);
 
     AccountResponse getCurrentAccount(String authenticatedEmail);
+
+    AccountResponse updateCurrentAccount(String authenticatedEmail, String fullName);
 }

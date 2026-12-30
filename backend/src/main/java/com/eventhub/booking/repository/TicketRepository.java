@@ -44,12 +44,16 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             where event.id = :eventId
               and lower(organizer.email) = lower(:organizerEmail)
               and ticket.status = com.eventhub.booking.domain.TicketStatus.USED
+              and (:fromInclusive is null or ticket.checkedInAt >= :fromInclusive)
+              and (:toExclusive is null or ticket.checkedInAt < :toExclusive)
             order by ticket.checkedInAt desc, ticket.id desc
             """)
     org.springframework.data.domain.Page<com.eventhub.booking.dto.OrganizerTicketCheckInRow>
     findCheckInHistoryByEventIdAndOrganizerEmail(
             @Param("eventId") Long eventId,
             @Param("organizerEmail") String organizerEmail,
+            @Param("fromInclusive") java.time.LocalDateTime fromInclusive,
+            @Param("toExclusive") java.time.LocalDateTime toExclusive,
             Pageable pageable);
 
     long countByBooking_Event_IdAndStatus(Long eventId, TicketStatus status);

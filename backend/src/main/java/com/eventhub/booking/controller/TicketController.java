@@ -3,6 +3,10 @@ package com.eventhub.booking.controller;
 import com.eventhub.booking.dto.CheckInRequest;
 import com.eventhub.booking.dto.TicketResponse;
 import com.eventhub.booking.service.TicketService;
+import com.eventhub.booking.export.AttendeeTicketCsvExporter;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -30,6 +34,20 @@ public class TicketController {
             @PathVariable Long bookingId,
             @AuthenticationPrincipal UserDetails attendee) {
         return ticketService.getBookingTickets(bookingId, attendee.getUsername());
+    }
+
+    @GetMapping(value = "/booking/{bookingId}/export", produces = "text/csv")
+    public ResponseEntity<byte[]> exportBookingTickets(
+            @PathVariable Long bookingId,
+            @AuthenticationPrincipal UserDetails attendee) {
+        byte[] csv = AttendeeTicketCsvExporter.export(
+                ticketService.getBookingTickets(bookingId, attendee.getUsername()));
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"booking-" + bookingId + "-tickets.csv\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(csv);
     }
 
     @PatchMapping("/check-in")

@@ -130,6 +130,23 @@ class EventRepositoryTests {
         assertThat(eventRepository.countByStatus(EventStatus.PUBLISHED)).isZero();
     }
     @Test
+    void publicEventSearchMatchesOrganizerDisplayName() {
+        Account organizer = accountRepository.save(new Account(
+                "Keerthi Chennupalli", "keerthi@example.com", "encoded", AccountRole.ORGANIZER));
+        LocalDateTime start = LocalDateTime.now().plusDays(8);
+        Event event = new Event(organizer, "Community Tech Day", null, "Guntur",
+                start, start.plusHours(3), 100);
+        event.setStatus(EventStatus.PUBLISHED);
+        eventRepository.save(event);
+
+        var results = eventRepository.searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED, "keerthi", null, null,
+                org.springframework.data.domain.PageRequest.of(0, 10));
+
+        assertThat(results.getContent()).extracting(Event::getTitle)
+                .containsExactly("Community Tech Day");
+    }
+    @Test
     void publicEventSearchMatchesDescriptionText() {
         LocalDateTime start = LocalDateTime.now().plusDays(12);
         Event event = new Event("Community Day", "Hands-on cloud native workshop",

@@ -289,28 +289,28 @@ class BookingServiceTests {
                 "booking-ref", "Event Attendee", ATTENDEE_EMAIL, 2,
                 BookingStatus.CONFIRMED, LocalDateTime.now());
         when(bookingRepository.findAttendeeExportRowsByEventIdAndOrganizerEmail(
-                7L, "host@example.com", pageable))
+                7L, "host@example.com", null, pageable))
                 .thenReturn(new PageImpl<>(List.of(row), pageable, 1));
 
         var response = bookingService.exportEventAttendees(7L, "host@example.com", pageable);
 
         assertThat(response.getContent()).containsExactly(row);
         verify(bookingRepository).findAttendeeExportRowsByEventIdAndOrganizerEmail(
-                7L, "host@example.com", pageable);
+                7L, "host@example.com", null, pageable);
     }
 
     @Test
     void returnsNoExportRowsWhenOrganizerDoesNotOwnTheEvent() {
         PageRequest pageable = PageRequest.of(0, 500);
         when(bookingRepository.findAttendeeExportRowsByEventIdAndOrganizerEmail(
-                7L, "other-host@example.com", pageable))
+                7L, "other-host@example.com", null, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        var response = bookingService.exportEventAttendees(7L, "other-host@example.com", pageable);
+        var response = bookingService.exportEventAttendees(7L, "other-host@example.com", null, pageable);
 
         assertThat(response.getContent()).isEmpty();
         verify(bookingRepository).findAttendeeExportRowsByEventIdAndOrganizerEmail(
-                7L, "other-host@example.com", pageable);
+                7L, "other-host@example.com", null, pageable);
     }
 
     @Test
