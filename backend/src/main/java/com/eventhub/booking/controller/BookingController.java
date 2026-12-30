@@ -5,6 +5,8 @@ import com.eventhub.booking.dto.CreateBookingRequest;
 import com.eventhub.booking.service.BookingService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** HTTP endpoints for attendee reservations. */
+/** HTTP endpoints for authenticated attendee reservations. */
 @RestController
 @RequestMapping("/api/v1/bookings")
 public class BookingController {
@@ -27,17 +29,23 @@ public class BookingController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public BookingResponse createBooking(@Valid @RequestBody CreateBookingRequest request) {
-        return bookingService.createBooking(request);
+    public BookingResponse createBooking(
+            @Valid @RequestBody CreateBookingRequest request,
+            @AuthenticationPrincipal UserDetails attendee) {
+        return bookingService.createBooking(request, attendee.getUsername());
     }
 
     @GetMapping("/{bookingId}")
-    public BookingResponse getBooking(@PathVariable Long bookingId) {
-        return bookingService.getBooking(bookingId);
+    public BookingResponse getBooking(
+            @PathVariable Long bookingId,
+            @AuthenticationPrincipal UserDetails attendee) {
+        return bookingService.getBooking(bookingId, attendee.getUsername());
     }
 
     @PatchMapping("/{bookingId}/cancel")
-    public BookingResponse cancelBooking(@PathVariable Long bookingId) {
-        return bookingService.cancelBooking(bookingId);
+    public BookingResponse cancelBooking(
+            @PathVariable Long bookingId,
+            @AuthenticationPrincipal UserDetails attendee) {
+        return bookingService.cancelBooking(bookingId, attendee.getUsername());
     }
 }

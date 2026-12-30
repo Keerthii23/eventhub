@@ -1,5 +1,6 @@
 package com.eventhub.booking.domain;
 
+import com.eventhub.account.domain.Account;
 import com.eventhub.booking.exception.BookingStateConflictException;
 import com.eventhub.event.domain.Event;
 import jakarta.persistence.Column;
@@ -42,6 +43,14 @@ public class Booking {
     @JoinColumn(name = "event_id", nullable = false)
     private Event event;
 
+    /**
+     * Nullable only for historical bookings created before account ownership
+     * was introduced. New bookings must always be created with an account.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "account_id")
+    private Account account;
+
     @NotBlank
     @Size(max = 120)
     @Column(name = "attendee_name", nullable = false, length = 120)
@@ -69,6 +78,15 @@ public class Booking {
         // Required by JPA.
     }
 
+    public Booking(Event event, Account account, int quantity) {
+        this.event = event;
+        this.account = account;
+        this.attendeeName = account.getFullName();
+        this.attendeeEmail = account.getEmail();
+        this.quantity = quantity;
+    }
+
+    /** Retained for mapping historical booking records in focused domain tests. */
     public Booking(Event event, String attendeeName, String attendeeEmail, int quantity) {
         this.event = event;
         this.attendeeName = attendeeName;
@@ -97,6 +115,7 @@ public class Booking {
     public Long getId() { return id; }
     public String getBookingReference() { return bookingReference; }
     public Event getEvent() { return event; }
+    public Account getAccount() { return account; }
     public String getAttendeeName() { return attendeeName; }
     public String getAttendeeEmail() { return attendeeEmail; }
     public int getQuantity() { return quantity; }

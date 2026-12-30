@@ -1,5 +1,6 @@
 package com.eventhub.event.exception;
 
+import com.eventhub.account.exception.AccountNotFoundException;
 import com.eventhub.account.exception.EmailAlreadyRegisteredException;
 import com.eventhub.booking.exception.BookingNotFoundException;
 import com.eventhub.booking.exception.BookingStateConflictException;
@@ -21,7 +22,7 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler({EventNotFoundException.class, BookingNotFoundException.class,
-            TicketNotFoundException.class})
+            TicketNotFoundException.class, AccountNotFoundException.class})
     public ResponseEntity<ApiError> handleResourceNotFound(RuntimeException exception) {
         return buildError(HttpStatus.NOT_FOUND, exception.getMessage(), Map.of());
     }
