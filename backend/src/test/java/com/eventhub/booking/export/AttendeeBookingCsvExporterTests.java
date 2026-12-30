@@ -44,7 +44,7 @@ class AttendeeBookingCsvExporterTests {
                 LocalDateTime.parse("2026-12-30T12:00:00"), "Guntur",
                 LocalDateTime.parse("2027-03-01T10:00:00"));
         var newlineFormula = new AttendeeBookingExportRow(
-                "ref-004", "\\n+SUM(1,2)", 1, BookingStatus.CONFIRMED,
+                "ref-004", String.valueOf((char) 10) + "+SUM(1,2)", 1, BookingStatus.CONFIRMED,
                 LocalDateTime.parse("2026-12-30T12:05:00"), "Guntur",
                 LocalDateTime.parse("2027-03-01T10:00:00"));
 
@@ -52,7 +52,6 @@ class AttendeeBookingCsvExporterTests {
                 List.of(whitespaceFormula, newlineFormula)), StandardCharsets.UTF_8);
 
         assertThat(csv).contains("\"'  =HYPERLINK(\"\"https://example.com\"\")\"");
-        assertThat(csv).contains("\"'\\n+SUM(1,2)\"");
+        assertThat(csv).contains("\"'" + String.valueOf((char) 10) + "+SUM(1,2)\"");
     }
-
 }
