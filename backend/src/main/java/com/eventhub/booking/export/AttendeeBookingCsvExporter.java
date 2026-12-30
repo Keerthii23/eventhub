@@ -58,7 +58,10 @@ public final class AttendeeBookingCsvExporter {
 
     private static String escapeCell(String value) {
         String safeValue = value.replace("\"", "\"\"");
-        if (!safeValue.isEmpty() && "=+-@\t\r".indexOf(safeValue.charAt(0)) >= 0) {
+        String firstMeaningfulCharacter = safeValue.stripLeading();
+        if ((!safeValue.isEmpty() && "\t\r\n".indexOf(safeValue.charAt(0)) >= 0)
+                || (!firstMeaningfulCharacter.isEmpty()
+                    && "=+-@".indexOf(firstMeaningfulCharacter.charAt(0)) >= 0)) {
             safeValue = "'" + safeValue;
         }
         return safeValue;
