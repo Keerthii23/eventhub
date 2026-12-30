@@ -1,6 +1,7 @@
 package com.eventhub.booking.controller;
 
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
+import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
 import com.eventhub.booking.export.OrganizerTicketCsvExporter;
 import com.eventhub.booking.service.TicketService;
 import org.springframework.http.ContentDisposition;
@@ -32,6 +33,14 @@ public class OrganizerTicketController {
             @PathVariable Long eventId,
             @AuthenticationPrincipal UserDetails organizer) {
         return ticketService.getEventCheckInSummary(eventId, organizer.getUsername());
+    }
+
+    @GetMapping("/lookup/{ticketCode}")
+    public OrganizerTicketLookupResponse lookupTicket(
+            @PathVariable Long eventId,
+            @PathVariable String ticketCode,
+            @AuthenticationPrincipal UserDetails organizer) {
+        return ticketService.getTicketDetails(eventId, ticketCode, organizer.getUsername());
     }
 
     @GetMapping(value = "/export", produces = "text/csv")
