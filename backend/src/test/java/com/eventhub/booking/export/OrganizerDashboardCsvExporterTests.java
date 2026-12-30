@@ -12,7 +12,7 @@ class OrganizerDashboardCsvExporterTests {
     @Test
     void exportsEveryDashboardMetricWithStableHeadings() {
         OrganizerDashboardSummary summary = new OrganizerDashboardSummary(
-                6, 2, 3, 1, 500, 40, 5, 120, 75, 45, 380, java.math.BigDecimal.valueOf(24));
+                6, 2, 3, 1, 500, 40, 5, 120, 75, 45, 380, new java.math.BigDecimal("24.00"));
 
         String csv = new String(OrganizerDashboardCsvExporter.export(summary), StandardCharsets.UTF_8);
 
