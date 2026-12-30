@@ -66,8 +66,11 @@ public class EventController {
             @AuthenticationPrincipal UserDetails organizer,
             @RequestParam(required = false) EventStatus status,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @PageableDefault(size = 10, sort = "startAt") Pageable pageable) {
-        return eventService.searchOrganizerEvents(organizer.getUsername(), status, search, pageable);
+        return eventService.searchOrganizerEvents(
+                organizer.getUsername(), status, search, fromDate, toDate, pageable);
     }
 
     @GetMapping("/{eventId}/availability")
