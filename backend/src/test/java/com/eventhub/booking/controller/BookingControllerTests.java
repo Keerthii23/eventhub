@@ -43,7 +43,7 @@ class BookingControllerTests {
                 .contains("attachment")
                 .contains("eventhub-my-bookings.csv");
         assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
-        assertThat(csv).contains("booking_reference,event_title,ticket_quantity,booking_status,booked_at")
+        assertThat(csv).contains("\"booking_reference\",\"event_title\",\"ticket_quantity\",\"booking_status\",\"booked_at\"")
                 .contains("\"booking-123\",\"Developer Summit\",\"2\",\"CONFIRMED\"");
         verify(bookingService).exportMyBookings(
                 org.mockito.ArgumentMatchers.eq("attendee@example.com"),
