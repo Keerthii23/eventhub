@@ -2,11 +2,15 @@ package com.eventhub.booking.service;
 
 import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.dto.CreateBookingRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /** Application operations for attendee-owned reservations. */
 public interface BookingService {
 
     BookingResponse createBooking(CreateBookingRequest request, String authenticatedEmail);
+
+    Page<BookingResponse> getMyBookings(String authenticatedEmail, Pageable pageable);
 
     BookingResponse getBooking(Long bookingId, String authenticatedEmail);
 
