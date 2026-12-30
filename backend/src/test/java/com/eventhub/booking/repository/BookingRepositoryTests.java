@@ -80,4 +80,38 @@ class BookingRepositoryTests {
         assertThat(results.getContent().getFirst().getStatus()).isEqualTo(BookingStatus.CANCELLED);
         assertThat(results.getTotalElements()).isEqualTo(1);
     }
+
+    @Test
+    void filtersOrganizerEventBookingsByStatusAndPreventsCrossOrganizerAccess() {
+        Account organizer = accountRepository.save(new Account(
+                "Event Host", "host@example.com", "encoded", AccountRole.ORGANIZER));
+        Account otherOrganizer = accountRepository.save(new Account(
+                "Other Host", "other-host@example.com", "encoded", AccountRole.ORGANIZER));
+        Account attendee = accountRepository.save(new Account(
+                "Event Attendee", "attendee@example.com", "encoded"));
+        LocalDateTime start = LocalDateTime.now().plusDays(4);
+        Event ownedEvent = eventRepository.save(new Event(
+                organizer, "Owned Summit", null, "Vijayawada",
+                start, start.plusHours(2), 100));
+        Event foreignEvent = eventRepository.save(new Event(
+                otherOrganizer, "Foreign Summit", null, "Guntur",
+                start.plusDays(1), start.plusDays(1).plusHours(2), 100));
+
+        Booking cancelledOwnedBooking = new Booking(ownedEvent, attendee, 1);
+        cancelledOwnedBooking.cancel();
+        Booking confirmedOwnedBooking = new Booking(ownedEvent, attendee, 2);
+        Booking cancelledForeignBooking = new Booking(foreignEvent, attendee, 1);
+        cancelledForeignBooking.cancel();
+        bookingRepository.saveAll(java.util.List.of(
+                cancelledOwnedBooking, confirmedOwnedBooking, cancelledForeignBooking));
+
+        var results = bookingRepository.findEventBookingsByOrganizerEmailAndStatus(
+                ownedEvent.getId(), "host@example.com", BookingStatus.CANCELLED,
+                PageRequest.of(0, 10));
+
+        assertThat(results.getContent()).hasSize(1);
+        assertThat(results.getContent().getFirst().getStatus()).isEqualTo(BookingStatus.CANCELLED);
+        assertThat(results.getContent().getFirst().getEvent().getId()).isEqualTo(ownedEvent.getId());
+        assertThat(results.getTotalElements()).isEqualTo(1);
+    }
 }
