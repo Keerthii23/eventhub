@@ -64,7 +64,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     org.springframework.data.domain.Page<com.eventhub.booking.dto.OrganizerTicketExportRow>
     findManifestRowsByEventIdAndOrganizerEmail(
             @Param("eventId") Long eventId,
-            @Param("organizerEmail") String organizerEmail);
+            @Param("organizerEmail") String organizerEmail,
+            Pageable pageable);
 
     @Query("""
             select ticket
