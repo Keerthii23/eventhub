@@ -114,14 +114,9 @@ public class BookingServiceImpl implements BookingService {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw new IllegalArgumentException("The start date must be on or before the end date.");
         }
-        if (StringUtils.hasText(search)) {
-            // Search is applied in the date-aware repository query in a follow-up-compatible path.
-            String normalizedSearch = search.trim();
-            return bookingRepository.searchAttendeeBookings(authenticatedEmail, status, normalizedSearch, pageable)
-                    .map(this::toResponse);
-        }
-        return bookingRepository.findAttendeeBookingsByDateRange(
-                authenticatedEmail, status,
+        String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
+        return bookingRepository.searchAttendeeBookingsByDateRange(
+                authenticatedEmail, status, normalizedSearch,
                 fromDate == null ? null : fromDate.atStartOfDay(),
                 toDate == null ? null : toDate.plusDays(1).atStartOfDay(), pageable)
                 .map(this::toResponse);
