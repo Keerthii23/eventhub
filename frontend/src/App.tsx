@@ -875,7 +875,12 @@ function App() {
             <h2 id="organizer-dashboard-title">Organizer <em>studio.</em></h2>
             <div className="organizer-toolbar">
               <p className="booking-event-meta">{organizerEvents.length} events in your workspace</p>
-              <button className="booking-submit organizer-create-toggle" type="button" onClick={() => { if (organizerFormOpen) { resetOrganizerEventForm(); setOrganizerFormOpen(false); } else { resetOrganizerEventForm(); setOrganizerFormOpen(true); } }}>{organizerFormOpen ? 'Close form' : '＋ Create event'}</button>
+              <div className="organizer-toolbar-actions">
+                <button className="organizer-export-dashboard" type="button" onClick={() => void handleOrganizerDashboardExport()} disabled={organizerDashboardExporting || organizerEventsLoading}>
+                  {organizerDashboardExporting ? 'Preparing CSV…' : '↓ Export summary'}
+                </button>
+                <button className="booking-submit organizer-create-toggle" type="button" onClick={() => { if (organizerFormOpen) { resetOrganizerEventForm(); setOrganizerFormOpen(false); } else { resetOrganizerEventForm(); setOrganizerFormOpen(true); } }}>{organizerFormOpen ? 'Close form' : '＋ Create event'}</button>
+              </div>
             </div>
             {!organizerEventsLoading && organizerEvents.length > 0 && (
               <>
