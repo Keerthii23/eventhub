@@ -74,6 +74,12 @@ public class OrganizerAnalyticsServiceImpl implements OrganizerAnalyticsService 
         long activeTickets = ticketRepository.countByBooking_Event_IdAndStatus(eventId, TicketStatus.ACTIVE);
         long checkedInTickets = ticketRepository.countByBooking_Event_IdAndStatus(eventId, TicketStatus.USED);
 
+        long totalTickets = activeTickets + checkedInTickets;
+        java.math.BigDecimal checkInRate = totalTickets == 0 ? java.math.BigDecimal.ZERO
+                : java.math.BigDecimal.valueOf(checkedInTickets)
+                    .multiply(java.math.BigDecimal.valueOf(100))
+                    .divide(java.math.BigDecimal.valueOf(totalTickets), 2, java.math.RoundingMode.HALF_UP);
+
         return new OrganizerEventAnalytics(
                 event.getId(),
                 event.getTitle(),
@@ -84,6 +90,7 @@ public class OrganizerAnalyticsServiceImpl implements OrganizerAnalyticsService 
                 registeredAttendees,
                 activeTickets,
                 checkedInTickets,
-                Math.max(0L, event.getCapacity() - registeredAttendees));
+                Math.max(0L, event.getCapacity() - registeredAttendees),
+                checkInRate);
     }
 }

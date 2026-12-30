@@ -21,7 +21,7 @@ class OrganizerAnalyticsControllerTests {
         when(organizer.getUsername()).thenReturn("host@example.com");
         when(analyticsService.getEventAnalytics(42L, "host@example.com")).thenReturn(
                 new OrganizerEventAnalytics(42L, "Community Summit", EventStatus.PUBLISHED,
-                        200, 45, 3, 120, 70, 50, 80));
+                        200, 45, 3, 120, 70, 50, 80, java.math.BigDecimal.valueOf(41.67)));
         OrganizerAnalyticsController controller = new OrganizerAnalyticsController(analyticsService);
 
         var response = controller.exportEventAnalytics(42L, organizer);
