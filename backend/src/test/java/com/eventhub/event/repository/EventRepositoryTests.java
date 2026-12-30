@@ -1,5 +1,8 @@
 package com.eventhub.event.repository;
 
+import com.eventhub.account.domain.Account;
+import com.eventhub.account.domain.AccountRole;
+import com.eventhub.account.repository.AccountRepository;
 import com.eventhub.event.domain.Event;
 import com.eventhub.event.domain.EventStatus;
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,9 @@ class EventRepositoryTests {
 
     @Autowired
     private EventRepository eventRepository;
+
+    @Autowired
+    private AccountRepository accountRepository;
 
     @Test
     void savesEventWithDraftStatusAndAuditTimestamps() {
@@ -56,6 +62,33 @@ class EventRepositoryTests {
         assertThat(results)
                 .extracting(Event::getTitle)
                 .containsExactly("Sooner Meetup", "Later Meetup");
+    }
+
+    @Test
+    void searchesAndFiltersOnlyEventsBelongingToTheRequestedOrganizer() {
+        Account owner = accountRepository.save(new Account(
+                "Event Host", "host@example.com", "encoded", AccountRole.ORGANIZER));
+        Account anotherOwner = accountRepository.save(new Account(
+                "Other Host", "other@example.com", "encoded", AccountRole.ORGANIZER));
+        LocalDateTime start = LocalDateTime.now().plusDays(4);
+
+        Event matchingDraft = new Event(owner, "Java Community Meetup", null, "Vijayawada",
+                start, start.plusHours(2), 80);
+        Event matchingPublished = new Event(owner, "Java Conference", null, "Guntur",
+                start.plusDays(1), start.plusDays(1).plusHours(3), 120);
+        matchingPublished.setStatus(EventStatus.PUBLISHED);
+        Event otherOwnersEvent = new Event(anotherOwner, "Java Meetup", null, "Vijayawada",
+                start.plusDays(2), start.plusDays(2).plusHours(2), 50);
+        eventRepository.saveAll(java.util.List.of(matchingDraft, matchingPublished, otherOwnersEvent));
+
+        var results = eventRepository.searchOrganizerEvents(
+                "host@example.com", EventStatus.DRAFT, "java",
+                org.springframework.data.domain.PageRequest.of(0, 10));
+
+        assertThat(results.getContent())
+                .extracting(Event::getTitle)
+                .containsExactly("Java Community Meetup");
+        assertThat(results.getTotalElements()).isEqualTo(1);
     }
 
     @Test
