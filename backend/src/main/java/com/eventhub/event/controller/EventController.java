@@ -109,6 +109,14 @@ public class EventController {
         return eventService.publishEvent(eventId, organizer.getUsername());
     }
 
+    @PostMapping("/{eventId}/duplicate")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EventResponse duplicateEvent(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal UserDetails organizer) {
+        return eventService.duplicateEvent(eventId, organizer.getUsername());
+    }
+
     @PatchMapping("/{eventId}/cancel")
     public EventResponse cancelEvent(@PathVariable Long eventId,
                                      @AuthenticationPrincipal UserDetails organizer) {

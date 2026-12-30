@@ -141,6 +141,20 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
+    public EventResponse duplicateEvent(Long eventId, String organizerEmail) {
+        Event source = findOwnedEventOrThrow(eventId, organizerEmail);
+        String copiedTitle = source.getTitle();
+        String suffix = " (Copy)";
+        if (copiedTitle.length() + suffix.length() > 150) {
+            copiedTitle = copiedTitle.substring(0, 150 - suffix.length());
+        }
+        Event copy = new Event(source.getOrganizer(), copiedTitle + suffix,
+                source.getDescription(), source.getVenue(), source.getStartAt(),
+                source.getEndAt(), source.getCapacity());
+        return eventMapper.toResponse(eventRepository.save(copy));
+    }
+
+    @Override
     public EventResponse cancelEvent(Long eventId, String organizerEmail) {
         Event event = findOwnedEventOrThrow(eventId, organizerEmail);
         event.cancel();
