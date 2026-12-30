@@ -20,7 +20,7 @@ public record OrganizerDashboardSummary(
 ) {
     /** Returns checked-in tickets as a percentage of all active tickets. */
     public BigDecimal ticketCheckInRatePercentage() {
-        return percentage(checkedInTickets, activeTickets);
+        return percentage(checkedInTickets, checkedInTickets + activeTickets);
     }
 
     /** Returns cancelled bookings as a percentage of all recorded bookings. */
