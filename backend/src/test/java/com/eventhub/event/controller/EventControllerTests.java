@@ -7,6 +7,7 @@ import com.eventhub.event.service.EventService;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.core.userdetails.User;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,11 +42,12 @@ class EventControllerTests {
         EventResponse expected = new EventResponse(
                 7L, "Java Meetup", null, "Guntur", start, start.plusHours(2),
                 80, EventStatus.DRAFT, start.minusDays(1), start.minusDays(1));
-        when(eventService.createEvent(request)).thenReturn(expected);
+        var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
+        when(eventService.createEvent(request, "host@example.com")).thenReturn(expected);
 
-        EventResponse response = controller.createEvent(request);
+        EventResponse response = controller.createEvent(request, organizer);
 
         assertThat(response).isEqualTo(expected);
-        verify(eventService).createEvent(request);
+        verify(eventService).createEvent(request, "host@example.com");
     }
 }
