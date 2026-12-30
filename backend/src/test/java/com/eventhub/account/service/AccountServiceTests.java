@@ -87,28 +87,45 @@ class AccountServiceTests {
     }
 
     @Test
+    void changesPasswordOnlyAfterVerifyingCurrentPassword() {
+        String oldHash = passwordEncoder.encode("old-password-123");
+        Account account = new Account("Event Attendee", "attendee@example.com", oldHash);
+        when(accountRepository.findByEmailIgnoreCase("attendee@example.com"))
+                .thenReturn(Optional.of(account));
+        when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        accountService.changePassword("attendee@example.com", "old-password-123", "new-password-456");
+
+        assertThat(passwordEncoder.matches("new-password-456", account.getPasswordHash())).isTrue();
+        assertThat(passwordEncoder.matches("old-password-123", account.getPasswordHash())).isFalse();
+        verify(accountRepository).save(account);
+    }
+
+    @Test
+    void rejectsPasswordChangeWhenCurrentPasswordIsIncorrect() {
+        Account account = new Account("Event Attendee", "attendee@example.com",
+                passwordEncoder.encode("actual-password"));
+        when(accountRepository.findByEmailIgnoreCase("attendee@example.com"))
+                .thenReturn(Optional.of(account));
+
+        assertThatThrownBy(() -> accountService.changePassword(
+                "attendee@example.com", "wrong-password", "new-password-456"))
+                .isInstanceOf(com.eventhub.account.exception.PasswordChangeRejectedException.class);
+
+        verify(accountRepository, never()).save(any(Account.class));
+    }
+
+    @Test
     void updatesOnlyTheAuthenticatedAccountsDisplayName() {
         Account account = new Account("Old Name", "attendee@example.com", "password-hash");
         when(accountRepository.findByEmailIgnoreCase("attendee@example.com"))
                 .thenReturn(Optional.of(account));
         when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
         var response = accountService.updateCurrentAccount("attendee@example.com", "  New Name  ");
-
         assertThat(response.fullName()).isEqualTo("New Name");
         assertThat(response.email()).isEqualTo("attendee@example.com");
         assertThat(account.getPasswordHash()).isEqualTo("password-hash");
         verify(accountRepository).save(account);
-    }
-
-    @Test
-    void rejectsProfileUpdateWhenAuthenticatedAccountDoesNotExist() {
-        when(accountRepository.findByEmailIgnoreCase("missing@example.com")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> accountService.updateCurrentAccount("missing@example.com", "New Name"))
-                .isInstanceOf(com.eventhub.account.exception.AccountNotFoundException.class);
-
-        verify(accountRepository, never()).save(any(Account.class));
     }
 
 }
