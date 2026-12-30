@@ -38,6 +38,7 @@ class EventCalendarExporterTests {
 
         assertThat(calendar).doesNotContain("DESCRIPTION:");
     }
+
     @Test
     void escapesBackslashesBeforeCalendarSeparators() {
         var start = LocalDateTime.of(2027, 3, 5, 14, 0);
@@ -58,13 +59,12 @@ class EventCalendarExporterTests {
 
         String calendar = EventCalendarExporter.toCalendar(event);
 
-        assertThat(calendar).contains("\\r\\n ");
-        for (String line : calendar.split("\\r\\n")) {
+        assertThat(calendar).contains("\r\n ");
+        for (String line : calendar.split("\r\n")) {
             assertThat(line.getBytes(java.nio.charset.StandardCharsets.UTF_8).length)
                     .isLessThanOrEqualTo(75);
         }
-        assertThat(calendar).endsWith("END:VCALENDAR\\r\\n");
-        assertThat(calendar).doesNotEndWith("END:VCALENDAR\\r\\n\\r\\n");
+        assertThat(calendar).endsWith("END:VCALENDAR\r\n");
+        assertThat(calendar).doesNotEndWith("END:VCALENDAR\r\n\r\n");
     }
-
 }
