@@ -140,7 +140,7 @@ class EventRepositoryTests {
         eventRepository.save(event);
 
         var results = eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, "keerthi", null, null,
+                EventStatus.PUBLISHED, "keerthi", null, null, null, null,
                 org.springframework.data.domain.PageRequest.of(0, 10));
 
         assertThat(results.getContent()).extracting(Event::getTitle)
