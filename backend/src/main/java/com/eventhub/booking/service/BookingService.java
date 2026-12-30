@@ -9,4 +9,6 @@ public interface BookingService {
     BookingResponse createBooking(CreateBookingRequest request);
 
     BookingResponse getBooking(Long bookingId);
+
+    BookingResponse cancelBooking(Long bookingId);
 }

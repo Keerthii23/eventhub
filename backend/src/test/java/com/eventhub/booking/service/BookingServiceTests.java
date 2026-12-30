@@ -3,8 +3,11 @@ package com.eventhub.booking.service;
 import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.domain.Ticket;
+import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.dto.CreateBookingRequest;
+import com.eventhub.booking.exception.BookingNotFoundException;
+import com.eventhub.booking.exception.BookingStateConflictException;
 import com.eventhub.booking.exception.EventCapacityExceededException;
 import com.eventhub.booking.repository.BookingRepository;
 import com.eventhub.booking.repository.TicketRepository;
@@ -98,5 +101,60 @@ class BookingServiceTests {
                 new CreateBookingRequest(7L, "Attendee", "attendee@example.com", 1)))
                 .isInstanceOf(EventStateConflictException.class);
         verify(ticketRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void cancelsConfirmedBookingAndVoidsEveryActiveTicket() {
+        Booking booking = new Booking(publishedEvent, "Attendee", "attendee@example.com", 2);
+        ReflectionTestUtils.setField(booking, "id", 44L);
+        Ticket firstTicket = new Ticket(booking);
+        Ticket secondTicket = new Ticket(booking);
+        List<Ticket> tickets = List.of(firstTicket, secondTicket);
+
+        when(bookingRepository.findByIdForUpdate(44L)).thenReturn(Optional.of(booking));
+        when(eventRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(publishedEvent));
+        when(ticketRepository.findByBookingIdForUpdate(44L)).thenReturn(tickets);
+        when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(44L)).thenReturn(tickets);
+
+        BookingResponse response = bookingService.cancelBooking(44L);
+
+        assertThat(response.status()).isEqualTo(BookingStatus.CANCELLED);
+        assertThat(response.tickets()).hasSize(2)
+                .allSatisfy(ticket -> assertThat(ticket.status()).isEqualTo(TicketStatus.VOID));
+        verify(eventRepository).findByIdForUpdate(7L);
+    }
+
+    @Test
+    void rejectsCancellationWhenAnyTicketHasAlreadyBeenUsed() {
+        Booking booking = new Booking(publishedEvent, "Attendee", "attendee@example.com", 1);
+        ReflectionTestUtils.setField(booking, "id", 45L);
+        Ticket usedTicket = new Ticket(booking);
+        usedTicket.markUsed();
+
+        when(bookingRepository.findByIdForUpdate(45L)).thenReturn(Optional.of(booking));
+        when(eventRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(publishedEvent));
+        when(ticketRepository.findByBookingIdForUpdate(45L)).thenReturn(List.of(usedTicket));
+
+        assertThatThrownBy(() -> bookingService.cancelBooking(45L))
+                .isInstanceOf(BookingStateConflictException.class);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
+    }
+
+    @Test
+    void rejectsRepeatedBookingCancellation() {
+        Booking booking = new Booking(publishedEvent, "Attendee", "attendee@example.com", 1);
+        booking.cancel();
+        when(bookingRepository.findByIdForUpdate(46L)).thenReturn(Optional.of(booking));
+
+        assertThatThrownBy(() -> bookingService.cancelBooking(46L))
+                .isInstanceOf(BookingStateConflictException.class);
+    }
+
+    @Test
+    void reportsMissingBookingDuringCancellation() {
+        when(bookingRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> bookingService.cancelBooking(999L))
+                .isInstanceOf(BookingNotFoundException.class);
     }
 }
