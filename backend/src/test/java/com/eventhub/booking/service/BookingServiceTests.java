@@ -20,6 +20,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.StreamSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -69,8 +70,11 @@ class BookingServiceTests {
         assertThat(response.quantity()).isEqualTo(3);
         assertThat(response.status()).isEqualTo(BookingStatus.CONFIRMED);
         verify(eventRepository).findByIdForUpdate(7L);
-        verify(ticketRepository).saveAll(org.mockito.ArgumentMatchers.argThat(tickets ->
-                tickets.size() == 3 && tickets.stream().map(Ticket::getTicketCode).distinct().count() == 3));
+        verify(ticketRepository).saveAll(org.mockito.ArgumentMatchers.argThat(tickets -> {
+            List<Ticket> issued = StreamSupport.stream(tickets.spliterator(), false).toList();
+            return issued.size() == 3
+                    && issued.stream().map(Ticket::getTicketCode).distinct().count() == 3;
+        }));
     }
 
     @Test
