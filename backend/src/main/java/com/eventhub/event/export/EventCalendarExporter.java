@@ -51,7 +51,7 @@ public final class EventCalendarExporter {
      */
     private static String foldContentLines(String calendar) {
         StringBuilder folded = new StringBuilder(calendar.length());
-        for (String line : calendar.split("\\r\\n", -1)) {
+        for (String line : calendar.split("\\r\\n")) {
             int octets = 0;
             for (int offset = 0; offset < line.length();) {
                 int codePoint = line.codePointAt(offset);
