@@ -367,4 +367,15 @@ class EventServiceTests {
         verify(eventRepository, never()).delete(any(Event.class));
     }
 
-}
+
+    @Test
+    void rejectsOrganizerEventDateRangeWhenStartIsAfterEnd() {
+        assertThatThrownBy(() -> eventService.searchOrganizerEvents(
+                ORGANIZER_EMAIL, EventStatus.DRAFT, null,
+                LocalDate.of(2027, 4, 2), LocalDate.of(2027, 4, 1),
+                PageRequest.of(0, 10)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("on or before");
+        verify(eventRepository, never()).searchOrganizerEventsByDateRange(
+                any(), any(), any(), any(), any(), any());
+    }

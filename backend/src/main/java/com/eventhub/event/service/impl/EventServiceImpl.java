@@ -142,9 +142,22 @@ public class EventServiceImpl implements EventService {
     @Transactional(readOnly = true)
     public Page<EventResponse> searchOrganizerEvents(
             String organizerEmail, EventStatus status, String search, Pageable pageable) {
+        return searchOrganizerEvents(organizerEmail, status, search, null, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<EventResponse> searchOrganizerEvents(
+            String organizerEmail, EventStatus status, String search,
+            LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
         String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
-        return eventRepository.searchOrganizerEvents(
-                organizerEmail, status, normalizedSearch, pageable)
+        return eventRepository.searchOrganizerEventsByDateRange(
+                organizerEmail, status, normalizedSearch,
+                fromDate == null ? null : fromDate.atStartOfDay(),
+                toDate == null ? null : toDate.plusDays(1).atStartOfDay(), pageable)
                 .map(eventMapper::toResponse);
     }
 
