@@ -16,11 +16,12 @@ import java.net.http.HttpResponse;
 import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies application startup and Actuator endpoints without requiring
- * a locally running MySQL instance.
+ * Verifies application startup, account registration, and Actuator endpoints
+ * without requiring a locally running MySQL instance.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:eventhub-test;DB_CLOSE_DELAY=-1;MODE=MySQL",
@@ -71,6 +72,31 @@ class EventHubHealthTests {
         assertTrue(response.body().contains("0.1.0"));
     }
 
+    @Test
+    void registrationCreatesAttendeeAndNeverReturnsPasswordHash() throws Exception {
+        HttpResponse<String> response = post("""
+                {"fullName":"New Attendee","email":"NEW@EXAMPLE.COM","password":"secure-pass-123"}
+                """);
+
+        assertEquals(201, response.statusCode());
+        assertTrue(response.body().contains("\"email\":\"new@example.com\""));
+        assertTrue(response.body().contains("\"role\":\"ATTENDEE\""));
+        assertFalse(response.body().contains("password"));
+
+        Account account = accountRepository.findByEmailIgnoreCase("new@example.com").orElseThrow();
+        assertTrue(passwordEncoder.matches("secure-pass-123", account.getPasswordHash()));
+    }
+
+    @Test
+    void duplicateRegistrationReturnsConflict() throws Exception {
+        HttpResponse<String> response = post("""
+                {"fullName":"Another Name","email":"TEST@example.com","password":"secure-pass-123"}
+                """);
+
+        assertEquals(409, response.statusCode());
+        assertTrue(response.body().contains("already registered"));
+    }
+
     private HttpResponse<String> get(String path, boolean authenticated) throws Exception {
         HttpRequest.Builder request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + path))
@@ -83,5 +109,14 @@ class EventHubHealthTests {
         }
 
         return httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> post(String body) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/v1/auth/register"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }
