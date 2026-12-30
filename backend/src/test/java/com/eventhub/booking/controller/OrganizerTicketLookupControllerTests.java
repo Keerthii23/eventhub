@@ -1,6 +1,11 @@
 package com.eventhub.booking.controller;
 
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
+import com.eventhub.booking.dto.OrganizerTicketCheckInRow;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import java.util.List;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.service.TicketService;
 import org.junit.jupiter.api.Test;
@@ -26,4 +31,22 @@ class OrganizerTicketLookupControllerTests {
         assertThat(response).isEqualTo(expected);
         verify(service).getTicketDetails(7L, "code-1", "host@example.com");
     }
+    @Test
+    void returnsPagedCheckInHistoryForAuthenticatedOrganizer() {
+        TicketService service = mock(TicketService.class);
+        OrganizerTicketController controller = new OrganizerTicketController(service);
+        var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
+        var pageable = PageRequest.of(0, 25, Sort.by(Sort.Direction.DESC, "checkedInAt"));
+        var row = new OrganizerTicketCheckInRow(
+                "code-2", "booking-2", "Attendee Two", "attendee2@example.com",
+                LocalDateTime.of(2026, 12, 30, 10, 30));
+        when(service.getEventCheckInHistory(7L, "host@example.com", pageable))
+                .thenReturn(new PageImpl<>(List.of(row), pageable, 1));
+
+        var response = controller.getCheckInHistory(7L, organizer, pageable);
+
+        assertThat(response.getContent()).containsExactly(row);
+        verify(service).getEventCheckInHistory(7L, "host@example.com", pageable);
+    }
+
 }

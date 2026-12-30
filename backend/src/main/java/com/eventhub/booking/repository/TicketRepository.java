@@ -2,6 +2,7 @@ package com.eventhub.booking.repository;
 
 import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
+import com.eventhub.booking.dto.OrganizerTicketCheckInRow;
 import org.springframework.data.domain.Pageable;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -28,6 +29,28 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByBookingIdAndAttendeeEmail(
             @Param("bookingId") Long bookingId,
             @Param("attendeeEmail") String attendeeEmail);
+
+    @Query("""
+            select new com.eventhub.booking.dto.OrganizerTicketCheckInRow(
+                ticket.ticketCode,
+                booking.bookingReference,
+                booking.attendeeName,
+                booking.attendeeEmail,
+                ticket.checkedInAt)
+            from Ticket ticket
+            join ticket.booking booking
+            join booking.event event
+            join event.organizer organizer
+            where event.id = :eventId
+              and lower(organizer.email) = lower(:organizerEmail)
+              and ticket.status = com.eventhub.booking.domain.TicketStatus.USED
+            order by ticket.checkedInAt desc, ticket.id desc
+            """)
+    org.springframework.data.domain.Page<com.eventhub.booking.dto.OrganizerTicketCheckInRow>
+    findCheckInHistoryByEventIdAndOrganizerEmail(
+            @Param("eventId") Long eventId,
+            @Param("organizerEmail") String organizerEmail,
+            Pageable pageable);
 
     long countByBooking_Event_IdAndStatus(Long eventId, TicketStatus status);
 
