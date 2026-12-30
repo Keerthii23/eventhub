@@ -177,4 +177,26 @@ class EventRepositoryTests {
         assertThat(results.getContent()).extracting(Event::getTitle).containsExactly("Large Conference");
     }
 
+
+    @Test
+    void filtersOrganizerEventsByInclusiveStartDateRange() {
+        Account owner = accountRepository.save(new Account(
+                "Date Filter Host", "date-host@example.com", "encoded", AccountRole.ORGANIZER));
+        LocalDateTime first = LocalDateTime.of(2027, 3, 1, 9, 0);
+        Event inside = new Event(owner, "March Meetup", null, "Guntur",
+                first, first.plusHours(2), 60);
+        Event outside = new Event(owner, "April Meetup", null, "Guntur",
+                first.plusMonths(1), first.plusMonths(1).plusHours(2), 60);
+        eventRepository.saveAll(java.util.List.of(inside, outside));
+
+        var results = eventRepository.searchOrganizerEventsByDateRange(
+                "date-host@example.com", null, null,
+                LocalDateTime.of(2027, 3, 1, 0, 0),
+                LocalDateTime.of(2027, 4, 1, 0, 0),
+                org.springframework.data.domain.PageRequest.of(0, 10));
+
+        assertThat(results.getContent()).extracting(Event::getTitle)
+                .containsExactly("March Meetup");
+    }
+
 }

@@ -53,13 +53,13 @@ class EventControllerTests {
     void delegatesOrganizerEventFiltersWithAuthenticatedOwner() {
         var pageable = PageRequest.of(0, 10);
         var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
-        when(eventService.searchOrganizerEvents("host@example.com", EventStatus.DRAFT, "meetup", pageable))
+        when(eventService.searchOrganizerEvents("host@example.com", EventStatus.DRAFT, "meetup", null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of()));
 
-        var response = controller.getMyEvents(organizer, EventStatus.DRAFT, "meetup", pageable);
+        var response = controller.getMyEvents(organizer, EventStatus.DRAFT, "meetup", null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(eventService).searchOrganizerEvents("host@example.com", EventStatus.DRAFT, "meetup", pageable);
+        verify(eventService).searchOrganizerEvents("host@example.com", EventStatus.DRAFT, "meetup", null, null, pageable);
     }
 
     @Test

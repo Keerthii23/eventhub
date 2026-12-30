@@ -24,6 +24,8 @@ public interface EventService {
                                            Integer minCapacity, Integer maxCapacity, Pageable pageable);
     Page<EventResponse> getOrganizerEvents(String organizerEmail, Pageable pageable);
     Page<EventResponse> searchOrganizerEvents(String organizerEmail, EventStatus status, String search, Pageable pageable);
+    Page<EventResponse> searchOrganizerEvents(String organizerEmail, EventStatus status, String search,
+                                              LocalDate fromDate, LocalDate toDate, Pageable pageable);
     EventResponse publishEvent(Long eventId, String organizerEmail);
     EventResponse cancelEvent(Long eventId, String organizerEmail);
     void deleteDraftEvent(Long eventId, String organizerEmail);
