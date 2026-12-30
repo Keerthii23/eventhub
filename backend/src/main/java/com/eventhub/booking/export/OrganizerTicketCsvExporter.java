@@ -29,11 +29,11 @@ public final class OrganizerTicketCsvExporter {
         return writer.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    static void writeHeader(Writer writer) throws IOException {
+    public static void writeHeader(Writer writer) throws IOException {
         appendRow(writer, HEADERS);
     }
 
-    static void writeRows(Writer writer, List<OrganizerTicketExportRow> rows) throws IOException {
+    public static void writeRows(Writer writer, List<OrganizerTicketExportRow> rows) throws IOException {
         for (OrganizerTicketExportRow row : rows) {
             appendRow(writer, List.of(
                     row.ticketCode(),
