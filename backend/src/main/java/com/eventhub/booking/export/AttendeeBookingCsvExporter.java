@@ -2,10 +2,12 @@ package com.eventhub.booking.export;
 
 import com.eventhub.booking.dto.AttendeeBookingExportRow;
 
+import java.io.IOException;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/** Builds a CSV containing only booking history fields owned by the requesting attendee. */
+/** Writes export-safe CSV rows for booking history owned by the requesting attendee. */
 public final class AttendeeBookingCsvExporter {
 
     private static final List<String> HEADERS = List.of(
@@ -15,27 +17,41 @@ public final class AttendeeBookingCsvExporter {
     }
 
     public static byte[] export(List<AttendeeBookingExportRow> rows) {
-        StringBuilder csv = new StringBuilder();
-        appendRow(csv, HEADERS);
+        java.io.StringWriter writer = new java.io.StringWriter();
+        try {
+            writeHeader(writer);
+            writeRows(writer, rows);
+        } catch (IOException impossibleForStringWriter) {
+            throw new IllegalStateException("Could not serialize booking CSV", impossibleForStringWriter);
+        }
+        return writer.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    public static void writeHeader(Writer writer) throws IOException {
+        appendRow(writer, HEADERS);
+    }
+
+    public static void writeRows(Writer writer, List<AttendeeBookingExportRow> rows) throws IOException {
         for (AttendeeBookingExportRow row : rows) {
-            appendRow(csv, List.of(
+            appendRow(writer, List.of(
                     row.bookingReference(),
                     row.eventTitle(),
                     Integer.toString(row.quantity()),
                     row.status().name(),
                     row.bookedAt().toString()));
         }
-        return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    private static void appendRow(StringBuilder csv, List<String> values) {
+    private static void appendRow(Writer writer, List<String> values) throws IOException {
         for (int index = 0; index < values.size(); index++) {
             if (index > 0) {
-                csv.append(',');
+                writer.write(',');
             }
-            csv.append('"').append(escapeCell(values.get(index))).append('"');
+            writer.write('"');
+            writer.write(escapeCell(values.get(index)));
+            writer.write('"');
         }
-        csv.append("\r\n");
+        writer.write("\r\n");
     }
 
     private static String escapeCell(String value) {
