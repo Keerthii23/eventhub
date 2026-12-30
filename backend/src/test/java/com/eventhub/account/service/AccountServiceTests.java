@@ -8,7 +8,9 @@ import com.eventhub.account.repository.AccountRepository;
 import com.eventhub.account.service.impl.AccountServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.BCryptPasswordEncoder;
+
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -56,5 +58,18 @@ class AccountServiceTests {
                 .isInstanceOf(EmailAlreadyRegisteredException.class);
 
         verify(accountRepository, never()).save(any(Account.class));
+    }
+
+    @Test
+    void returnsProfileForAuthenticatedEmailWithoutCredentials() {
+        Account account = new Account("Event Attendee", "attendee@example.com", "password-hash");
+        when(accountRepository.findByEmailIgnoreCase("attendee@example.com"))
+                .thenReturn(Optional.of(account));
+
+        var response = accountService.getCurrentAccount("attendee@example.com");
+
+        assertThat(response.fullName()).isEqualTo("Event Attendee");
+        assertThat(response.email()).isEqualTo("attendee@example.com");
+        assertThat(response.role()).isEqualTo(AccountRole.ATTENDEE);
     }
 }
