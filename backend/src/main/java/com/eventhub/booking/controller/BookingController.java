@@ -1,14 +1,19 @@
 package com.eventhub.booking.controller;
 
 import com.eventhub.booking.dto.BookingResponse;
+import com.eventhub.booking.dto.AttendeeBookingExportRow;
+import com.eventhub.booking.export.AttendeeBookingCsvExporter;
 import com.eventhub.booking.dto.CreateBookingRequest;
 import com.eventhub.booking.service.BookingService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +24,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+
+import java.io.BufferedWriter;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 
 /** HTTP endpoints for authenticated attendee reservations. */
 @RestController
@@ -45,6 +55,33 @@ public class BookingController {
             @PageableDefault(size = 10, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return bookingService.getMyBookings(attendee.getUsername(), pageable);
+    }
+
+    @GetMapping(value = "/export", produces = "text/csv")
+    public ResponseEntity<StreamingResponseBody> exportMyBookings(
+            @AuthenticationPrincipal UserDetails attendee) {
+        StreamingResponseBody stream = output -> {
+            try (BufferedWriter writer = new BufferedWriter(
+                    new OutputStreamWriter(output, StandardCharsets.UTF_8))) {
+                AttendeeBookingCsvExporter.writeHeader(writer);
+                int pageNumber = 0;
+                Page<AttendeeBookingExportRow> page;
+                do {
+                    Pageable pageable = PageRequest.of(pageNumber, EXPORT_PAGE_SIZE,
+                            Sort.by(Sort.Direction.DESC, "bookedAt"));
+                    page = bookingService.exportMyBookings(attendee.getUsername(), pageable);
+                    AttendeeBookingCsvExporter.writeRows(writer, page.getContent());
+                    pageNumber++;
+                } while (page.hasNext());
+            }
+        };
+
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"eventhub-my-bookings.csv\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(stream);
     }
 
     @GetMapping("/{bookingId}")
