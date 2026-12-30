@@ -130,6 +130,17 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<BookingResponse> searchEventBookings(
+            Long eventId, String organizerEmail, BookingStatus status,
+            String search, Pageable pageable) {
+        String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
+        return bookingRepository.searchEventBookings(
+                eventId, organizerEmail, status, normalizedSearch, pageable)
+                .map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<OrganizerAttendeeExportRow> exportEventAttendees(
             Long eventId, String organizerEmail, Pageable pageable) {
         return bookingRepository.findAttendeeExportRowsByEventIdAndOrganizerEmail(
