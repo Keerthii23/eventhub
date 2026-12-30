@@ -19,6 +19,8 @@ public interface TicketService {
 
     List<TicketResponse> getBookingTickets(Long bookingId, String attendeeEmail);
     List<TicketResponse> getBookingTickets(Long bookingId, String attendeeEmail, TicketStatus status);
+    Page<TicketResponse> getBookingTicketsPage(
+            Long bookingId, String attendeeEmail, TicketStatus status, Pageable pageable);
 
     Page<OrganizerTicketCheckInRow> getEventCheckInHistory(Long eventId, String organizerEmail, Pageable pageable);
     Page<OrganizerTicketCheckInRow> getEventCheckInHistory(Long eventId, String organizerEmail,
