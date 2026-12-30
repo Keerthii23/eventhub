@@ -1,5 +1,8 @@
 package com.eventhub.booking.service.impl;
 
+import com.eventhub.account.domain.Account;
+import com.eventhub.account.exception.AccountNotFoundException;
+import com.eventhub.account.repository.AccountRepository;
 import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.domain.Ticket;
@@ -24,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.IntStream;
 
-/** Transactional booking operations with serialized capacity checks and ticket issuance. */
+/** Transactional booking operations with serialized capacity and account-ownership checks. */
 @Service
 @Transactional
 public class BookingServiceImpl implements BookingService {
@@ -32,18 +35,24 @@ public class BookingServiceImpl implements BookingService {
     private final BookingRepository bookingRepository;
     private final EventRepository eventRepository;
     private final TicketRepository ticketRepository;
+    private final AccountRepository accountRepository;
 
     public BookingServiceImpl(
             BookingRepository bookingRepository,
             EventRepository eventRepository,
-            TicketRepository ticketRepository) {
+            TicketRepository ticketRepository,
+            AccountRepository accountRepository) {
         this.bookingRepository = bookingRepository;
         this.eventRepository = eventRepository;
         this.ticketRepository = ticketRepository;
+        this.accountRepository = accountRepository;
     }
 
     @Override
-    public BookingResponse createBooking(CreateBookingRequest request) {
+    public BookingResponse createBooking(CreateBookingRequest request, String authenticatedEmail) {
+        Account attendee = accountRepository.findByEmailIgnoreCase(authenticatedEmail)
+                .orElseThrow(() -> new AccountNotFoundException(authenticatedEmail));
+
         Event event = eventRepository.findByIdForUpdate(request.eventId())
                 .orElseThrow(() -> new EventNotFoundException(request.eventId()));
 
@@ -58,11 +67,7 @@ public class BookingServiceImpl implements BookingService {
             throw new EventCapacityExceededException(event.getId(), Math.max(remaining, 0L));
         }
 
-        Booking booking = new Booking(
-                event,
-                request.attendeeName().trim(),
-                request.attendeeEmail().trim().toLowerCase(),
-                request.quantity());
+        Booking booking = new Booking(event, attendee, request.quantity());
         Booking savedBooking = bookingRepository.save(booking);
 
         List<Ticket> issuedTickets = IntStream.range(0, savedBooking.getQuantity())
@@ -75,15 +80,15 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
-    public BookingResponse getBooking(Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId)
+    public BookingResponse getBooking(Long bookingId, String authenticatedEmail) {
+        Booking booking = bookingRepository.findByIdAndAccountEmail(bookingId, authenticatedEmail)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
         return toResponse(booking);
     }
 
     @Override
-    public BookingResponse cancelBooking(Long bookingId) {
-        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
+    public BookingResponse cancelBooking(Long bookingId, String authenticatedEmail) {
+        Booking booking = bookingRepository.findByIdAndAccountEmailForUpdate(bookingId, authenticatedEmail)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
 
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
