@@ -1,5 +1,6 @@
 package com.eventhub.event.exception;
 
+import com.eventhub.account.exception.EmailAlreadyRegisteredException;
 import com.eventhub.booking.exception.BookingNotFoundException;
 import com.eventhub.booking.exception.BookingStateConflictException;
 import com.eventhub.booking.exception.EventCapacityExceededException;
@@ -26,7 +27,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({EventStateConflictException.class, EventCapacityExceededException.class,
-            TicketStateConflictException.class, BookingStateConflictException.class})
+            TicketStateConflictException.class, BookingStateConflictException.class,
+            EmailAlreadyRegisteredException.class})
     public ResponseEntity<ApiError> handleConflict(RuntimeException exception) {
         return buildError(HttpStatus.CONFLICT, exception.getMessage(), Map.of());
     }
