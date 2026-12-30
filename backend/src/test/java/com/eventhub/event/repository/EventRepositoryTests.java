@@ -199,4 +199,26 @@ class EventRepositoryTests {
                 .containsExactly("March Meetup");
     }
 
+    @Test
+    void organizerEventSearchMatchesDescriptionTextWithoutLeakingOtherOrganizers() {
+        Account owner = accountRepository.save(new Account(
+                "Description Host", "description-host@example.com", "encoded", AccountRole.ORGANIZER));
+        Account other = accountRepository.save(new Account(
+                "Other Description Host", "other-description@example.com", "encoded", AccountRole.ORGANIZER));
+        LocalDateTime start = LocalDateTime.now().plusDays(14);
+        eventRepository.save(new Event(owner, "Cloud Meetup",
+                "Hands-on Kubernetes observability", "Vijayawada",
+                start, start.plusHours(2), 80));
+        eventRepository.save(new Event(other, "Private Cloud Meetup",
+                "Hands-on Kubernetes observability", "Guntur",
+                start.plusDays(1), start.plusDays(1).plusHours(2), 80));
+
+        var results = eventRepository.searchOrganizerEventsByDateRange(
+                "description-host@example.com", null, "kubernetes", null, null,
+                org.springframework.data.domain.PageRequest.of(0, 10));
+
+        assertThat(results.getContent()).extracting(Event::getTitle)
+                .containsExactly("Cloud Meetup");
+    }
+
 }
