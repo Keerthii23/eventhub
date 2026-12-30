@@ -21,6 +21,13 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Query("select event from Event event where event.id = :eventId")
     Optional<Event> findByIdForUpdate(@Param("eventId") Long eventId);
 
+    @Query("select event from Event event join event.organizer organizer where event.id = :eventId and lower(organizer.email) = lower(:email)")
+    Optional<Event> findByIdAndOrganizerEmail(@Param("eventId") Long eventId, @Param("email") String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select event from Event event join event.organizer organizer where event.id = :eventId and lower(organizer.email) = lower(:email)")
+    Optional<Event> findByIdAndOrganizerEmailForUpdate(@Param("eventId") Long eventId, @Param("email") String email);
+
     List<Event> findByStatusAndStartAtAfterOrderByStartAtAsc(
             EventStatus status, LocalDateTime referenceTime);
 

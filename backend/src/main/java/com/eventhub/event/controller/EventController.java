@@ -9,6 +9,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -45,24 +47,28 @@ public class EventController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EventResponse createEvent(@Valid @RequestBody CreateEventRequest request) {
-        return eventService.createEvent(request);
+    public EventResponse createEvent(@Valid @RequestBody CreateEventRequest request,
+                                     @AuthenticationPrincipal UserDetails organizer) {
+        return eventService.createEvent(request, organizer.getUsername());
     }
 
     @PutMapping("/{eventId}")
     public EventResponse updateEvent(
             @PathVariable Long eventId,
-            @Valid @RequestBody UpdateEventRequest request) {
-        return eventService.updateEvent(eventId, request);
+            @Valid @RequestBody UpdateEventRequest request,
+            @AuthenticationPrincipal UserDetails organizer) {
+        return eventService.updateEvent(eventId, request, organizer.getUsername());
     }
 
     @PatchMapping("/{eventId}/publish")
-    public EventResponse publishEvent(@PathVariable Long eventId) {
-        return eventService.publishEvent(eventId);
+    public EventResponse publishEvent(@PathVariable Long eventId,
+                                      @AuthenticationPrincipal UserDetails organizer) {
+        return eventService.publishEvent(eventId, organizer.getUsername());
     }
 
     @PatchMapping("/{eventId}/cancel")
-    public EventResponse cancelEvent(@PathVariable Long eventId) {
-        return eventService.cancelEvent(eventId);
+    public EventResponse cancelEvent(@PathVariable Long eventId,
+                                     @AuthenticationPrincipal UserDetails organizer) {
+        return eventService.cancelEvent(eventId, organizer.getUsername());
     }
 }

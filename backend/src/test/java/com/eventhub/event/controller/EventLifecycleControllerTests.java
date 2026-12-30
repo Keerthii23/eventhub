@@ -4,6 +4,8 @@ import com.eventhub.event.dto.EventResponse;
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.service.EventService;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
 
@@ -16,27 +18,28 @@ class EventLifecycleControllerTests {
 
     private final EventService eventService = mock(EventService.class);
     private final EventController controller = new EventController(eventService);
+    private final UserDetails organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
 
     @Test
     void delegatesPublishCommand() {
         EventResponse expected = response(EventStatus.PUBLISHED);
-        when(eventService.publishEvent(12L)).thenReturn(expected);
+        when(eventService.publishEvent(12L, "host@example.com")).thenReturn(expected);
 
-        EventResponse actual = controller.publishEvent(12L);
+        EventResponse actual = controller.publishEvent(12L, organizer);
 
         assertThat(actual.status()).isEqualTo(EventStatus.PUBLISHED);
-        verify(eventService).publishEvent(12L);
+        verify(eventService).publishEvent(12L, "host@example.com");
     }
 
     @Test
     void delegatesCancelCommand() {
         EventResponse expected = response(EventStatus.CANCELLED);
-        when(eventService.cancelEvent(12L)).thenReturn(expected);
+        when(eventService.cancelEvent(12L, "host@example.com")).thenReturn(expected);
 
-        EventResponse actual = controller.cancelEvent(12L);
+        EventResponse actual = controller.cancelEvent(12L, organizer);
 
         assertThat(actual.status()).isEqualTo(EventStatus.CANCELLED);
-        verify(eventService).cancelEvent(12L);
+        verify(eventService).cancelEvent(12L, "host@example.com");
     }
 
     private EventResponse response(EventStatus status) {

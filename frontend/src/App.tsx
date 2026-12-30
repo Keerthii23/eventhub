@@ -98,6 +98,7 @@ function App() {
   const [authorization, setAuthorization] = useState('');
   const [authMode, setAuthMode] = useState<'register' | 'sign-in'>('register');
   const [authFullName, setAuthFullName] = useState('');
+  const [registrationRole, setRegistrationRole] = useState<'ATTENDEE' | 'ORGANIZER'>('ATTENDEE');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -238,6 +239,7 @@ function App() {
             fullName: authFullName.trim(),
             email,
             password: authPassword,
+            role: registrationRole,
           }),
         } : {}),
       });
@@ -525,6 +527,11 @@ function App() {
                         <>
                           <label htmlFor="account-name">Full name</label>
                           <input id="account-name" autoComplete="name" required maxLength={120} value={authFullName} onChange={(event) => setAuthFullName(event.target.value)} placeholder="Your name" />
+                          <label htmlFor="account-role">I want to join as</label>
+                          <select id="account-role" value={registrationRole} onChange={(event) => setRegistrationRole(event.target.value as 'ATTENDEE' | 'ORGANIZER')}>
+                            <option value="ATTENDEE">Attendee — discover and book events</option>
+                            <option value="ORGANIZER">Organizer — create and manage my events</option>
+                          </select>
                         </>
                       )}
                       <label htmlFor="account-email">Email address</label>

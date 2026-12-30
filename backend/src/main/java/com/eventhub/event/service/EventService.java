@@ -6,18 +6,12 @@ import com.eventhub.event.dto.UpdateEventRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-/** Application operations for managing and discovering events. */
+/** Application operations for discovering events and managing organizer-owned events. */
 public interface EventService {
-
-    EventResponse createEvent(CreateEventRequest request);
-
-    EventResponse updateEvent(Long eventId, UpdateEventRequest request);
-
+    EventResponse createEvent(CreateEventRequest request, String organizerEmail);
+    EventResponse updateEvent(Long eventId, UpdateEventRequest request, String organizerEmail);
     EventResponse getEvent(Long eventId);
-
     Page<EventResponse> getPublishedEvents(String search, Pageable pageable);
-
-    EventResponse publishEvent(Long eventId);
-
-    EventResponse cancelEvent(Long eventId);
+    EventResponse publishEvent(Long eventId, String organizerEmail);
+    EventResponse cancelEvent(Long eventId, String organizerEmail);
 }

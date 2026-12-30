@@ -1,5 +1,7 @@
 package com.eventhub.event.domain;
 
+import com.eventhub.account.domain.Account;
+
 import com.eventhub.event.exception.EventStateConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +11,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -33,6 +38,10 @@ public class Event {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organizer_id")
+    private Account organizer;
 
     @NotBlank
     @Size(max = 150)
@@ -85,6 +94,12 @@ public class Event {
         this.capacity = capacity;
     }
 
+    public Event(Account organizer, String title, String description, String venue,
+                 LocalDateTime startAt, LocalDateTime endAt, int capacity) {
+        this(title, description, venue, startAt, endAt, capacity);
+        this.organizer = organizer;
+    }
+
     public void publish() {
         if (status != EventStatus.DRAFT) {
             throw new EventStateConflictException(
@@ -119,6 +134,10 @@ public class Event {
     @AssertTrue(message = "Event end time must be after its start time")
     public boolean isScheduleValid() {
         return startAt == null || endAt == null || endAt.isAfter(startAt);
+    }
+
+    public Account getOrganizer() {
+        return organizer;
     }
 
     public Long getId() {

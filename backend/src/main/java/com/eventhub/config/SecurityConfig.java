@@ -10,10 +10,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
-/** Defines public discovery and registration while protecting attendee records. */
 @Configuration
 public class SecurityConfig {
-
     @Bean
     SecurityFilterChain applicationSecurity(HttpSecurity http) throws Exception {
         return http
@@ -23,6 +21,10 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/events").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/events").hasRole("ORGANIZER")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/events/**").hasRole("ORGANIZER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/events/**").hasRole("ORGANIZER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/tickets/check-in").hasRole("ORGANIZER")
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .build();
