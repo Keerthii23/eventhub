@@ -195,7 +195,7 @@ class EventServiceTests {
         assertThat(eventService.getPublishedEvents(" Vijayawada ", PageRequest.of(0, 10))
                 .getContent()).hasSize(1);
         when(eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, null, null, null, PageRequest.of(0, 10)))
+                EventStatus.PUBLISHED, null, null, null, null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of()));
         assertThat(eventService.getPublishedEvents("  ", PageRequest.of(0, 10)).getContent()).isEmpty();
     }
@@ -215,7 +215,7 @@ class EventServiceTests {
         assertThat(result.getContent()).hasSize(1);
         verify(eventRepository).searchPublishedEventsByDateRange(
                 EventStatus.PUBLISHED, "meetup",
-                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), pageable);
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), null, null, pageable);
     }
 
     @Test
