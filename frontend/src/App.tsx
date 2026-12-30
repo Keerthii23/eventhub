@@ -40,6 +40,7 @@ type BookingRecord = BookingConfirmation & {
 
 type BookingPage = {
   content: BookingRecord[];
+  number: number;
   totalPages: number;
   totalElements: number;
 };
@@ -154,6 +155,9 @@ function App() {
   const [organizerSaving, setOrganizerSaving] = useState(false);
   const [selectedAttendeeEventId, setSelectedAttendeeEventId] = useState<number | null>(null);
   const [organizerAttendeeBookings, setOrganizerAttendeeBookings] = useState<BookingRecord[]>([]);
+  const [organizerAttendeePage, setOrganizerAttendeePage] = useState(0);
+  const [organizerAttendeeTotalPages, setOrganizerAttendeeTotalPages] = useState(0);
+  const [organizerAttendeeTotalElements, setOrganizerAttendeeTotalElements] = useState(0);
   const [organizerAttendeesLoading, setOrganizerAttendeesLoading] = useState(false);
   const [organizerAttendeesError, setOrganizerAttendeesError] = useState('');
   const [organizerExportingEventId, setOrganizerExportingEventId] = useState<number | null>(null);
@@ -464,20 +468,25 @@ function App() {
       setOrganizerAnalyticsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
     } finally { setOrganizerAnalyticsLoadingId(null); }
   }
-  async function loadOrganizerAttendees(eventId: number) {
+  async function loadOrganizerAttendees(eventId: number, requestedPage = 0) {
     if (!authorization) return;
     setSelectedAttendeeEventId(eventId);
     setOrganizerAttendeesLoading(true);
     setOrganizerAttendeesError('');
     try {
-      const response = await fetch('/api/v1/organizer/events/' + eventId + '/bookings?page=0&size=50&sort=bookedAt,desc', { headers: { Accept: 'application/json', Authorization: authorization } });
+      const response = await fetch('/api/v1/organizer/events/' + eventId + '/bookings?page=' + requestedPage + '&size=20&sort=bookedAt,desc', { headers: { Accept: 'application/json', Authorization: authorization } });
       const result = await response.json().catch(() => null) as BookingPage & ApiError | null;
       if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
       if (!response.ok) throw new Error(result?.message || 'We could not load attendee bookings.');
       setOrganizerAttendeeBookings(result?.content ?? []);
+      setOrganizerAttendeePage(result?.number ?? requestedPage);
+      setOrganizerAttendeeTotalPages(result?.totalPages ?? 0);
+      setOrganizerAttendeeTotalElements(result?.totalElements ?? 0);
     } catch (requestError) {
       setOrganizerAttendeesError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
       setOrganizerAttendeeBookings([]);
+      setOrganizerAttendeeTotalPages(0);
+      setOrganizerAttendeeTotalElements(0);
     } finally { setOrganizerAttendeesLoading(false); }
   }
 
@@ -519,7 +528,7 @@ function App() {
       const result = await response.json().catch(() => null) as ApiError | null;
       if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
       if (!response.ok) throw new Error(result?.message || 'Ticket check-in failed.');
-      await loadOrganizerAttendees(selectedAttendeeEventId);
+      await loadOrganizerAttendees(selectedAttendeeEventId, organizerAttendeePage);
     } catch (requestError) {
       setOrganizerAttendeesError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
     } finally { setCheckingInTicketCode(null); }
@@ -872,6 +881,11 @@ function App() {
                         {organizerAttendeesLoading && <p>Loading attendee reservations…</p>}
                         {organizerAttendeesError && <p className="booking-error" role="alert">{organizerAttendeesError}</p>}
                         {!organizerAttendeesLoading && !organizerAttendeesError && organizerAttendeeBookings.length === 0 && <p>No attendee reservations yet.</p>}
+                        {!organizerAttendeesLoading && organizerAttendeeTotalElements > 0 && (
+                          <div className="organizer-roster-summary" aria-live="polite">
+                            Showing {organizerAttendeePage * 20 + 1}–{organizerAttendeePage * 20 + organizerAttendeeBookings.length} of {organizerAttendeeTotalElements} reservations
+                          </div>
+                        )}
                         {organizerAttendeeBookings.map((booking) => (
                           <div className="organizer-attendee-row" key={booking.id}>
                             <div><strong>{booking.attendeeName || booking.attendeeEmail}</strong><span>{booking.attendeeEmail} · {booking.quantity} {booking.quantity === 1 ? 'ticket' : 'tickets'} · {booking.status}</span></div>
@@ -880,6 +894,13 @@ function App() {
                             </div>
                           </div>
                         ))}
+                        {organizerAttendeeTotalPages > 1 && (
+                          <nav className="organizer-roster-pagination" aria-label="Attendee roster pages">
+                            <button type="button" disabled={organizerAttendeesLoading || organizerAttendeePage === 0} onClick={() => void loadOrganizerAttendees(event.id, organizerAttendeePage - 1)}>Previous</button>
+                            <span>Page {organizerAttendeePage + 1} of {organizerAttendeeTotalPages}</span>
+                            <button type="button" disabled={organizerAttendeesLoading || organizerAttendeePage + 1 >= organizerAttendeeTotalPages} onClick={() => void loadOrganizerAttendees(event.id, organizerAttendeePage + 1)}>Next</button>
+                          </nav>
+                        )}
                       </div>
                     )}
                   </article>
