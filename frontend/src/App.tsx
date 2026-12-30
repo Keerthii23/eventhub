@@ -154,6 +154,9 @@ function App() {
   const [organizerSaving, setOrganizerSaving] = useState(false);
   const [selectedAttendeeEventId, setSelectedAttendeeEventId] = useState<number | null>(null);
   const [organizerAttendeeBookings, setOrganizerAttendeeBookings] = useState<BookingRecord[]>([]);
+  const [organizerAttendeePage, setOrganizerAttendeePage] = useState(0);
+  const [organizerAttendeeTotalPages, setOrganizerAttendeeTotalPages] = useState(0);
+  const [organizerAttendeeTotalElements, setOrganizerAttendeeTotalElements] = useState(0);
   const [organizerAttendeesLoading, setOrganizerAttendeesLoading] = useState(false);
   const [organizerAttendeesError, setOrganizerAttendeesError] = useState('');
   const [organizerExportingEventId, setOrganizerExportingEventId] = useState<number | null>(null);
@@ -464,20 +467,25 @@ function App() {
       setOrganizerAnalyticsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
     } finally { setOrganizerAnalyticsLoadingId(null); }
   }
-  async function loadOrganizerAttendees(eventId: number) {
+  async function loadOrganizerAttendees(eventId: number, requestedPage = 0) {
     if (!authorization) return;
     setSelectedAttendeeEventId(eventId);
     setOrganizerAttendeesLoading(true);
     setOrganizerAttendeesError('');
     try {
-      const response = await fetch('/api/v1/organizer/events/' + eventId + '/bookings?page=0&size=50&sort=bookedAt,desc', { headers: { Accept: 'application/json', Authorization: authorization } });
+      const response = await fetch('/api/v1/organizer/events/' + eventId + '/bookings?page=' + requestedPage + '&size=20&sort=bookedAt,desc', { headers: { Accept: 'application/json', Authorization: authorization } });
       const result = await response.json().catch(() => null) as BookingPage & ApiError | null;
       if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
       if (!response.ok) throw new Error(result?.message || 'We could not load attendee bookings.');
       setOrganizerAttendeeBookings(result?.content ?? []);
+      setOrganizerAttendeePage(result?.number ?? requestedPage);
+      setOrganizerAttendeeTotalPages(result?.totalPages ?? 0);
+      setOrganizerAttendeeTotalElements(result?.totalElements ?? 0);
     } catch (requestError) {
       setOrganizerAttendeesError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
       setOrganizerAttendeeBookings([]);
+      setOrganizerAttendeeTotalPages(0);
+      setOrganizerAttendeeTotalElements(0);
     } finally { setOrganizerAttendeesLoading(false); }
   }
 
@@ -519,7 +527,7 @@ function App() {
       const result = await response.json().catch(() => null) as ApiError | null;
       if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
       if (!response.ok) throw new Error(result?.message || 'Ticket check-in failed.');
-      await loadOrganizerAttendees(selectedAttendeeEventId);
+      await loadOrganizerAttendees(selectedAttendeeEventId, organizerAttendeePage);
     } catch (requestError) {
       setOrganizerAttendeesError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
     } finally { setCheckingInTicketCode(null); }
