@@ -35,6 +35,19 @@ class EventControllerTests {
     }
 
     @Test
+    void delegatesOrganizerEventFiltersWithAuthenticatedOwner() {
+        var pageable = PageRequest.of(0, 10);
+        var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
+        when(eventService.searchOrganizerEvents("host@example.com", EventStatus.DRAFT, "meetup", pageable))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        var response = controller.getMyEvents(organizer, EventStatus.DRAFT, "meetup", pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(eventService).searchOrganizerEvents("host@example.com", EventStatus.DRAFT, "meetup", pageable);
+    }
+
+    @Test
     void delegatesEventCreationToApplicationService() {
         LocalDateTime start = LocalDateTime.now().plusDays(2);
         CreateEventRequest request = new CreateEventRequest(
