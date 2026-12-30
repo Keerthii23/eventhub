@@ -2,11 +2,14 @@ package com.eventhub.booking.service.impl;
 
 import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.BookingStatus;
+import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.dto.CreateBookingRequest;
+import com.eventhub.booking.dto.TicketResponse;
 import com.eventhub.booking.exception.BookingNotFoundException;
 import com.eventhub.booking.exception.EventCapacityExceededException;
 import com.eventhub.booking.repository.BookingRepository;
+import com.eventhub.booking.repository.TicketRepository;
 import com.eventhub.booking.service.BookingService;
 import com.eventhub.event.domain.Event;
 import com.eventhub.event.domain.EventStatus;
@@ -17,20 +20,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
-/** Transactional booking operations with serialized event-capacity checks. */
+/** Transactional booking operations with serialized capacity checks and ticket issuance. */
 @Service
 @Transactional
 public class BookingServiceImpl implements BookingService {
 
     private final BookingRepository bookingRepository;
     private final EventRepository eventRepository;
+    private final TicketRepository ticketRepository;
 
     public BookingServiceImpl(
             BookingRepository bookingRepository,
-            EventRepository eventRepository) {
+            EventRepository eventRepository,
+            TicketRepository ticketRepository) {
         this.bookingRepository = bookingRepository;
         this.eventRepository = eventRepository;
+        this.ticketRepository = ticketRepository;
     }
 
     @Override
@@ -54,7 +61,14 @@ public class BookingServiceImpl implements BookingService {
                 request.attendeeName().trim(),
                 request.attendeeEmail().trim().toLowerCase(),
                 request.quantity());
-        return toResponse(bookingRepository.save(booking));
+        Booking savedBooking = bookingRepository.save(booking);
+
+        List<Ticket> issuedTickets = IntStream.range(0, savedBooking.getQuantity())
+                .mapToObj(index -> new Ticket(savedBooking))
+                .toList();
+        ticketRepository.saveAll(issuedTickets);
+
+        return toResponse(savedBooking);
     }
 
     @Override
@@ -66,6 +80,15 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private BookingResponse toResponse(Booking booking) {
+        List<TicketResponse> tickets = ticketRepository
+                .findByBookingIdOrderByIssuedAtAsc(booking.getId())
+                .stream()
+                .map(ticket -> new TicketResponse(
+                        ticket.getTicketCode(),
+                        ticket.getStatus(),
+                        ticket.getIssuedAt()))
+                .toList();
+
         return new BookingResponse(
                 booking.getId(),
                 booking.getBookingReference(),
@@ -75,6 +98,7 @@ public class BookingServiceImpl implements BookingService {
                 booking.getAttendeeEmail(),
                 booking.getQuantity(),
                 booking.getStatus(),
-                booking.getBookedAt());
+                booking.getBookedAt(),
+                tickets);
     }
 }

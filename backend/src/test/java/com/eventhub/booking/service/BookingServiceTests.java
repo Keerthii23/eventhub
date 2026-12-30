@@ -2,10 +2,12 @@ package com.eventhub.booking.service;
 
 import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.BookingStatus;
+import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.dto.CreateBookingRequest;
 import com.eventhub.booking.exception.EventCapacityExceededException;
 import com.eventhub.booking.repository.BookingRepository;
+import com.eventhub.booking.repository.TicketRepository;
 import com.eventhub.booking.service.impl.BookingServiceImpl;
 import com.eventhub.event.domain.Event;
 import com.eventhub.event.domain.EventStatus;
@@ -18,10 +20,13 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.StreamSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,6 +34,7 @@ class BookingServiceTests {
 
     private BookingRepository bookingRepository;
     private EventRepository eventRepository;
+    private TicketRepository ticketRepository;
     private BookingServiceImpl bookingService;
     private Event publishedEvent;
 
@@ -36,7 +42,8 @@ class BookingServiceTests {
     void setUp() {
         bookingRepository = mock(BookingRepository.class);
         eventRepository = mock(EventRepository.class);
-        bookingService = new BookingServiceImpl(bookingRepository, eventRepository);
+        ticketRepository = mock(TicketRepository.class);
+        bookingService = new BookingServiceImpl(bookingRepository, eventRepository, ticketRepository);
 
         LocalDateTime start = LocalDateTime.now().plusDays(5);
         publishedEvent = new Event("Developer Summit", "Tech talks", "Vijayawada",
@@ -46,7 +53,7 @@ class BookingServiceTests {
     }
 
     @Test
-    void createsBookingWhenPublishedEventHasEnoughCapacity() {
+    void createsBookingAndIssuesOneTicketForEachReservedSeat() {
         CreateBookingRequest request = new CreateBookingRequest(
                 7L, "  Keerthi  ", " USER@EXAMPLE.COM ", 3);
         when(eventRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(publishedEvent));
@@ -54,6 +61,7 @@ class BookingServiceTests {
                 7L, List.of(BookingStatus.CONFIRMED))).thenReturn(5L);
         when(bookingRepository.save(org.mockito.ArgumentMatchers.any(Booking.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+        when(ticketRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
 
         BookingResponse response = bookingService.createBooking(request);
 
@@ -62,10 +70,15 @@ class BookingServiceTests {
         assertThat(response.quantity()).isEqualTo(3);
         assertThat(response.status()).isEqualTo(BookingStatus.CONFIRMED);
         verify(eventRepository).findByIdForUpdate(7L);
+        verify(ticketRepository).saveAll(org.mockito.ArgumentMatchers.argThat(tickets -> {
+            List<Ticket> issued = StreamSupport.stream(tickets.spliterator(), false).toList();
+            return issued.size() == 3
+                    && issued.stream().map(Ticket::getTicketCode).distinct().count() == 3;
+        }));
     }
 
     @Test
-    void rejectsReservationThatExceedsRemainingCapacity() {
+    void rejectsReservationThatExceedsRemainingCapacityWithoutIssuingTickets() {
         when(eventRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(publishedEvent));
         when(bookingRepository.sumQuantityByEventAndStatuses(
                 7L, List.of(BookingStatus.CONFIRMED))).thenReturn(19L);
@@ -73,6 +86,7 @@ class BookingServiceTests {
         assertThatThrownBy(() -> bookingService.createBooking(
                 new CreateBookingRequest(7L, "Attendee", "attendee@example.com", 2)))
                 .isInstanceOf(EventCapacityExceededException.class);
+        verify(ticketRepository, never()).saveAll(anyList());
     }
 
     @Test
@@ -83,5 +97,6 @@ class BookingServiceTests {
         assertThatThrownBy(() -> bookingService.createBooking(
                 new CreateBookingRequest(7L, "Attendee", "attendee@example.com", 1)))
                 .isInstanceOf(EventStateConflictException.class);
+        verify(ticketRepository, never()).saveAll(anyList());
     }
 }
