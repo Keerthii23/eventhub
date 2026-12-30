@@ -31,6 +31,14 @@ public class AccountController {
         return accountService.register(request);
     }
 
+    @PostMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            @AuthenticationPrincipal UserDetails attendee) {
+        accountService.changePassword(attendee.getUsername(), request.currentPassword(), request.newPassword());
+    }
+
     @GetMapping("/me")
     public AccountResponse getCurrentAccount(@AuthenticationPrincipal UserDetails attendee) {
         return accountService.getCurrentAccount(attendee.getUsername());
