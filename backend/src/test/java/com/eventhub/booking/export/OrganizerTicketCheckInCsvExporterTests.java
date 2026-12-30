@@ -24,3 +24,4 @@ class OrganizerTicketCheckInCsvExporterTests {
                 .contains("\"T-1\",\"B-1\",\"A \"\"Guest\"\"",\"guest@example.com\",\"2026-12-30T10:15\"");
     }
 }
+}
