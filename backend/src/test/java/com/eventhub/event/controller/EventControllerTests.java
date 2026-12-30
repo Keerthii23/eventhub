@@ -81,13 +81,16 @@ class EventControllerTests {
     @Test
     void delegatesUpcomingEventDiscoveryWithPaging() {
         var pageable = PageRequest.of(0, 20);
-        LocalDateTime referenceTime = LocalDateTime.of(2027, 1, 1, 9, 0);
-        when(eventService.getUpcomingEvents(referenceTime, pageable)).thenReturn(new PageImpl<>(List.of()));
+        when(eventService.getUpcomingEvents(
+                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
+                org.mockito.ArgumentMatchers.eq(pageable))).thenReturn(new PageImpl<>(List.of()));
 
-        var response = eventService.getUpcomingEvents(referenceTime, pageable);
+        var response = controller.getUpcomingEvents(pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(eventService).getUpcomingEvents(referenceTime, pageable);
+        verify(eventService).getUpcomingEvents(
+                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
+                org.mockito.ArgumentMatchers.eq(pageable));
     }
 }
 
