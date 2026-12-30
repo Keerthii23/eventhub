@@ -28,7 +28,8 @@ class OrganizerDashboardCsvExporterTests {
                 "\"Registered attendees\",\"120\"",
                 "\"Active tickets\",\"75\"",
                 "\"Checked-in tickets\",\"45\"",
-                "\"Remaining capacity\",\"380\"");
+                "\"Remaining capacity\",\"380\"",
+                "\"Capacity utilization (%)\",\"24.00\"");
         assertThat(csv.lines()).hasSize(13);
     }
 
@@ -40,6 +41,6 @@ class OrganizerDashboardCsvExporterTests {
         String csv = new String(OrganizerDashboardCsvExporter.export(summary), StandardCharsets.UTF_8);
 
         assertThat(csv).contains("\"Total events\",\"0\"", "\"Remaining capacity\",\"0\"");
-        assertThat(csv.lines()).hasSize(12);
+        assertThat(csv.lines()).hasSize(13);
     }
 }
