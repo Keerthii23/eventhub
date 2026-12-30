@@ -163,6 +163,18 @@ public class EventServiceImpl implements EventService {
                 event.getId(), event.getCapacity(), confirmed, remaining, utilization);
     }
 
+    @Override
+    public void deleteDraftEvent(Long eventId, String organizerEmail) {
+        Event event = findOwnedEventOrThrow(eventId, organizerEmail);
+        if (event.getStatus() != EventStatus.DRAFT) {
+            throw new EventStateConflictException("Only draft events can be deleted");
+        }
+        if (bookingRepository.existsByEvent_Id(eventId)) {
+            throw new EventStateConflictException("An event with bookings cannot be deleted");
+        }
+        eventRepository.delete(event);
+    }
+
     private Event findOwnedEventOrThrow(Long eventId, String organizerEmail) {
         return eventRepository.findByIdAndOrganizerEmailForUpdate(eventId, organizerEmail)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
