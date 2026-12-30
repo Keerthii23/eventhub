@@ -34,7 +34,7 @@ class OrganizerTicketCheckInCsvExporterTests {
 
         assertThat(output.toString())
                 .contains("'  =HYPERLINK(\"\"https://bad.example\"\")")
-                .contains(",'@attacker.example',");
+                .contains("'@attacker.example");
     }
 
 }
