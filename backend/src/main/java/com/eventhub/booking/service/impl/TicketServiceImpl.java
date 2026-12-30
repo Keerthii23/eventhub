@@ -2,6 +2,7 @@ package com.eventhub.booking.service.impl;
 
 import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
+import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
 import com.eventhub.booking.dto.TicketResponse;
 import com.eventhub.booking.exception.TicketNotFoundException;
 import com.eventhub.booking.exception.TicketStateConflictException;
@@ -14,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class TicketServiceImpl implements TicketService {
     private final TicketRepository ticketRepository;
+
     public TicketServiceImpl(TicketRepository ticketRepository) {
         this.ticketRepository = ticketRepository;
     }
+
     @Override
     public TicketResponse checkIn(String ticketCode, String organizerEmail) {
         String normalizedCode = ticketCode.trim();
@@ -30,5 +33,17 @@ public class TicketServiceImpl implements TicketService {
         ticket.markUsed();
         return new TicketResponse(ticket.getTicketCode(), ticket.getStatus(),
                 ticket.getIssuedAt(), ticket.getCheckedInAt());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrganizerTicketCheckInSummary getEventCheckInSummary(Long eventId, String organizerEmail) {
+        long active = ticketRepository.countByEventIdAndOrganizerEmailAndStatus(
+                eventId, organizerEmail, TicketStatus.ACTIVE);
+        long checkedIn = ticketRepository.countByEventIdAndOrganizerEmailAndStatus(
+                eventId, organizerEmail, TicketStatus.USED);
+        long voided = ticketRepository.countByEventIdAndOrganizerEmailAndStatus(
+                eventId, organizerEmail, TicketStatus.VOID);
+        return new OrganizerTicketCheckInSummary(eventId, active, checkedIn, voided);
     }
 }
