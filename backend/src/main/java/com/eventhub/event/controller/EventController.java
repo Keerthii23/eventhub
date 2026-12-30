@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -115,6 +116,14 @@ public class EventController {
             @PathVariable Long eventId,
             @AuthenticationPrincipal UserDetails organizer) {
         return eventService.duplicateEvent(eventId, organizer.getUsername());
+    }
+
+    @DeleteMapping("/{eventId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteDraftEvent(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal UserDetails organizer) {
+        eventService.deleteDraftEvent(eventId, organizer.getUsername());
     }
 
     @PatchMapping("/{eventId}/cancel")

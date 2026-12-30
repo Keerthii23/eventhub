@@ -344,5 +344,27 @@ class EventServiceTests {
 
         verify(eventRepository, never()).save(any(Event.class));
     }
+    @Test
+    void deletesAnUnbookedDraftOwnedByTheOrganizer() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(bookingRepository.existsByEvent_Id(7L)).thenReturn(false);
+
+        eventService.deleteDraftEvent(7L, ORGANIZER_EMAIL);
+
+        verify(eventRepository).delete(ownedEvent);
+    }
+
+    @Test
+    void refusesToDeleteDraftEventsThatAlreadyHaveBookings() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(bookingRepository.existsByEvent_Id(7L)).thenReturn(true);
+
+        assertThatThrownBy(() -> eventService.deleteDraftEvent(7L, ORGANIZER_EMAIL))
+                .isInstanceOf(com.eventhub.event.exception.EventStateConflictException.class);
+
+        verify(eventRepository, never()).delete(any(Event.class));
+    }
 
 }
