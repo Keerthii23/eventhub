@@ -296,7 +296,7 @@ class BookingServiceTests {
 
         assertThat(response.getContent()).containsExactly(row);
         verify(bookingRepository).findAttendeeExportRowsByEventIdAndOrganizerEmail(
-                7L, "host@example.com", pageable);
+                7L, "host@example.com", null, pageable);
     }
 
     @Test
