@@ -18,7 +18,7 @@ public record CreateEventRequest(
         @Min(1) int capacity
 ) {
     @AssertTrue(message = "Event end time must be after its start time")
-    public boolean hasValidSchedule() {
+    public boolean isScheduleValid() {
         return startAt == null || endAt == null || endAt.isAfter(startAt);
     }
 }
