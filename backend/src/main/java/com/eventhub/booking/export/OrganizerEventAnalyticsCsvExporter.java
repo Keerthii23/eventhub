@@ -42,7 +42,7 @@ public final class OrganizerEventAnalyticsCsvExporter {
             }
             String value = values.get(index);
             String safeValue = value.replace("\"", "\"\"");
-            if (!safeValue.isEmpty() && "=+-@\\t\\r".indexOf(safeValue.charAt(0)) >= 0) {
+            if (!safeValue.isEmpty() && "=+-@\t\r".indexOf(safeValue.charAt(0)) >= 0) {
                 safeValue = "'" + safeValue;
             }
             csv.append('"').append(safeValue).append('"');
