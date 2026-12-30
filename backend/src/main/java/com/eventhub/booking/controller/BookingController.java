@@ -35,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 @RestController
 @RequestMapping("/api/v1/bookings")
 public class BookingController {
+    private static final int EXPORT_PAGE_SIZE = 500;
 
     private final BookingService bookingService;
 
