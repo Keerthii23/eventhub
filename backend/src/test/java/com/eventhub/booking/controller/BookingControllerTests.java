@@ -2,6 +2,7 @@ package com.eventhub.booking.controller;
 
 import com.eventhub.booking.dto.AttendeeBookingExportRow;
 import com.eventhub.booking.domain.BookingStatus;
+import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.service.BookingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
@@ -18,6 +19,22 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class BookingControllerTests {
+
+    @Test
+    void passesStatusFilterWithAuthenticatedAttendeeIdentity() {
+        BookingService bookingService = mock(BookingService.class);
+        UserDetails attendee = mock(UserDetails.class);
+        when(attendee.getUsername()).thenReturn("attendee@example.com");
+        var pageable = PageRequest.of(0, 10);
+        when(bookingService.getMyBookings("attendee@example.com", BookingStatus.CONFIRMED, pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+        BookingController controller = new BookingController(bookingService);
+
+        var response = controller.getMyBookings(attendee, BookingStatus.CONFIRMED, pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(bookingService).getMyBookings("attendee@example.com", BookingStatus.CONFIRMED, pageable);
+    }
 
     @Test
     void streamsTheAuthenticatedAttendeesBookingHistoryAsCsv() throws Exception {
