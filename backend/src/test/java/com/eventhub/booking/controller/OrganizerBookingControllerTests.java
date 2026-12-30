@@ -79,15 +79,15 @@ class OrganizerBookingControllerTests {
                 org.springframework.data.domain.Sort.by(
                         org.springframework.data.domain.Sort.Direction.DESC, "bookedAt"));
         when(bookingService.exportEventAttendees(
-                72L, "host@example.com", BookingStatus.CANCELLED, pageable))
+                72L, "host@example.com", BookingStatus.CANCELLED, null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
         OrganizerBookingController controller = new OrganizerBookingController(bookingService);
 
-        var response = controller.exportEventAttendees(72L, organizer, BookingStatus.CANCELLED);
+        var response = controller.exportEventAttendees(72L, organizer, BookingStatus.CANCELLED, null, null);
         response.getBody().writeTo(new ByteArrayOutputStream());
 
         verify(bookingService).exportEventAttendees(
-                72L, "host@example.com", BookingStatus.CANCELLED, pageable);
+                72L, "host@example.com", BookingStatus.CANCELLED, null, null, pageable);
     }
 
 }

@@ -171,6 +171,19 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<OrganizerAttendeeExportRow> exportEventAttendees(
+            Long eventId, String organizerEmail, BookingStatus status,
+            LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
+        return bookingRepository.findAttendeeExportRowsByDateRange(eventId, organizerEmail, status,
+                fromDate == null ? null : fromDate.atStartOfDay(),
+                toDate == null ? null : toDate.plusDays(1).atStartOfDay(), pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public BookingResponse getBooking(Long bookingId, String authenticatedEmail) {
         Booking booking = bookingRepository.findByIdAndAccountEmail(bookingId, authenticatedEmail)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
