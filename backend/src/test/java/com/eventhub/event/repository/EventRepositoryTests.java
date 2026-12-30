@@ -92,6 +92,33 @@ class EventRepositoryTests {
     }
 
     @Test
+    void searchesPublishedEventsWithinInclusiveCalendarDateBounds() {
+        LocalDateTime firstDay = LocalDateTime.of(2027, 1, 1, 0, 0);
+        Event first = new Event("January Workshop", null, "Vijayawada",
+                firstDay.plusHours(9), firstDay.plusHours(11), 80);
+        first.setStatus(EventStatus.PUBLISHED);
+        Event last = new Event("Month End Meetup", null, "Guntur",
+                LocalDateTime.of(2027, 1, 31, 23, 0),
+                LocalDateTime.of(2027, 2, 1, 1, 0), 60);
+        last.setStatus(EventStatus.PUBLISHED);
+        Event outside = new Event("February Conference", null, "Tenali",
+                LocalDateTime.of(2027, 2, 1, 0, 0),
+                LocalDateTime.of(2027, 2, 1, 2, 0), 100);
+        outside.setStatus(EventStatus.PUBLISHED);
+        eventRepository.saveAll(java.util.List.of(first, last, outside));
+
+        var results = eventRepository.searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED, null,
+                LocalDateTime.of(2027, 1, 1, 0, 0),
+                LocalDateTime.of(2027, 2, 1, 0, 0),
+                org.springframework.data.domain.PageRequest.of(0, 10));
+
+        assertThat(results.getContent())
+                .extracting(Event::getTitle)
+                .containsExactlyInAnyOrder("January Workshop", "Month End Meetup");
+    }
+
+    @Test
     void countsEventsByLifecycleStatus() {
         LocalDateTime start = LocalDateTime.now().plusDays(3);
         Event event = new Event("Cancelled Workshop", null, "Guntur",

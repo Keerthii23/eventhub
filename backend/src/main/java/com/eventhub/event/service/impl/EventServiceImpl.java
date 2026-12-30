@@ -16,6 +16,7 @@ import com.eventhub.event.exception.EventNotFoundException;
 import com.eventhub.event.mapper.EventMapper;
 import com.eventhub.event.repository.EventRepository;
 import com.eventhub.event.service.EventService;
+import java.time.LocalDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -73,9 +74,23 @@ public class EventServiceImpl implements EventService {
     @Override
     @Transactional(readOnly = true)
     public Page<EventResponse> getPublishedEvents(String search, Pageable pageable) {
+        return getPublishedEvents(search, null, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<EventResponse> getPublishedEvents(
+            String search, LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
         String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
-        Page<Event> events = eventRepository.searchByStatusAndTitleOrVenue(
-                EventStatus.PUBLISHED, normalizedSearch, pageable);
+        Page<Event> events = eventRepository.searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED,
+                normalizedSearch,
+                fromDate == null ? null : fromDate.atStartOfDay(),
+                toDate == null ? null : toDate.plusDays(1).atStartOfDay(),
+                pageable);
         return events.map(eventMapper::toResponse);
     }
 

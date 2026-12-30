@@ -88,6 +88,22 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             @Param("search") String search,
             Pageable pageable);
 
+    @Query("""
+            select event from Event event
+            where event.status = :status
+              and (:search is null
+                   or lower(event.title) like lower(concat('%', :search, '%'))
+                   or lower(event.venue) like lower(concat('%', :search, '%')))
+              and (:fromInclusive is null or event.startAt >= :fromInclusive)
+              and (:toExclusive is null or event.startAt < :toExclusive)
+            """)
+    Page<Event> searchPublishedEventsByDateRange(
+            @Param("status") EventStatus status,
+            @Param("search") String search,
+            @Param("fromInclusive") LocalDateTime fromInclusive,
+            @Param("toExclusive") LocalDateTime toExclusive,
+            Pageable pageable);
+
     Page<Event> findByStatusAndTitleContainingIgnoreCase(
             EventStatus status, String title, Pageable pageable);
 

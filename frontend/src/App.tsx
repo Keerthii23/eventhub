@@ -123,6 +123,8 @@ function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [draftSearch, setDraftSearch] = useState('');
   const [search, setSearch] = useState('');
+  const [eventFromDate, setEventFromDate] = useState('');
+  const [eventToDate, setEventToDate] = useState('');
   const [eventSort, setEventSort] = useState<'startAt,asc' | 'startAt,desc'>('startAt,asc');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -209,6 +211,8 @@ function App() {
       setError('');
       const params = new URLSearchParams({ page: String(page), size: '9', sort: eventSort });
       if (search.trim()) params.set('search', search.trim());
+      if (eventFromDate) params.set('fromDate', eventFromDate);
+      if (eventToDate) params.set('toDate', eventToDate);
 
       try {
         const response = await fetch(`/api/v1/events?${params.toString()}`, {
@@ -237,7 +241,7 @@ function App() {
 
     void loadEvents();
     return () => controller.abort();
-  }, [page, search, eventSort, reloadKey]);
+  }, [page, search, eventSort, eventFromDate, eventToDate, reloadKey]);
 
   useEffect(() => {
     if (!showOrganizerDashboard || account?.role !== 'ORGANIZER' || !authorization) return;
@@ -757,11 +761,16 @@ function App() {
               Clear
             </button>
           )}
+          <div className="event-date-filters">
+            <label htmlFor="event-from-date">From <input id="event-from-date" type="date" value={eventFromDate} max={eventToDate || undefined} onChange={(event) => { setEventFromDate(event.target.value); setPage(0); }} /></label>
+            <label htmlFor="event-to-date">To <input id="event-to-date" type="date" value={eventToDate} min={eventFromDate || undefined} onChange={(event) => { setEventToDate(event.target.value); setPage(0); }} /></label>
+          </div>
           <label className="visually-hidden" htmlFor="event-sort">Sort events</label>
           <select id="event-sort" className="event-sort-select" value={eventSort} onChange={(event) => { setEventSort(event.target.value as 'startAt,asc' | 'startAt,desc'); setPage(0); }}>
             <option value="startAt,asc">Soonest first</option>
             <option value="startAt,desc">Latest first</option>
           </select>
+          {(eventFromDate || eventToDate) && <button className="clear-search" type="button" onClick={() => { setEventFromDate(''); setEventToDate(''); setPage(0); }}>Clear dates</button>}
           <button className="search-button" type="submit">Search <span aria-hidden="true">→</span></button>
         </form>
 
@@ -818,9 +827,9 @@ function App() {
         {!error && !loading && events.length === 0 && (
           <div className="state-panel empty-panel">
             <span className="state-icon" aria-hidden="true">✳</span>
-            <h3>{search ? 'No matches just yet' : 'The calendar is taking shape'}</h3>
-            <p>{search ? 'Try another keyword or clear your search to see all upcoming events.' : 'There are no published events to show right now. Check back soon for something exciting.'}</p>
-            {search && <button className="text-button" type="button" onClick={() => { setDraftSearch(''); setSearch(''); setPage(0); }}>Show all events</button>}
+            <h3>{search || eventFromDate || eventToDate ? 'No matches just yet' : 'The calendar is taking shape'}</h3>
+            <p>{search || eventFromDate || eventToDate ? 'Try another keyword, adjust the date range, or clear your filters.' : 'There are no published events to show right now. Check back soon for something exciting.'}</p>
+            {(search || eventFromDate || eventToDate) && <button className="text-button" type="button" onClick={() => { setDraftSearch(''); setSearch(''); setEventFromDate(''); setEventToDate(''); setPage(0); }}>Show all events</button>}
           </div>
         )}
       </section>
