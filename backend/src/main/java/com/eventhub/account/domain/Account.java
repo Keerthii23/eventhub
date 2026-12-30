@@ -45,6 +45,7 @@ public class Account {
     }
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
+    public void updateFullName(String fullName) { this.fullName = fullName; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public AccountRole getRole() { return role; }

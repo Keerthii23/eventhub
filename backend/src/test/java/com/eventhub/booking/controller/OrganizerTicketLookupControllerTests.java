@@ -40,13 +40,32 @@ class OrganizerTicketLookupControllerTests {
         var row = new OrganizerTicketCheckInRow(
                 "code-2", "booking-2", "Attendee Two", "attendee2@example.com",
                 LocalDateTime.of(2026, 12, 30, 10, 30));
-        when(service.getEventCheckInHistory(7L, "host@example.com", pageable))
+        when(service.getEventCheckInHistory(7L, "host@example.com", null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(row), pageable, 1));
 
-        var response = controller.getCheckInHistory(7L, organizer, pageable);
+        var response = controller.getCheckInHistory(7L, organizer, null, null, pageable);
 
         assertThat(response.getContent()).containsExactly(row);
-        verify(service).getEventCheckInHistory(7L, "host@example.com", pageable);
+        verify(service).getEventCheckInHistory(7L, "host@example.com", null, null, pageable);
+    }
+
+    @Test
+    void forwardsInclusiveCheckInHistoryDateRange() {
+        TicketService service = mock(TicketService.class);
+        OrganizerTicketController controller = new OrganizerTicketController(service);
+        var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
+        var pageable = PageRequest.of(0, 25, Sort.by(Sort.Direction.DESC, "checkedInAt"));
+        var from = java.time.LocalDate.of(2026, 12, 1);
+        var to = java.time.LocalDate.of(2026, 12, 30);
+        when(service.getEventCheckInHistory(7L, "host@example.com",
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        var response = controller.getCheckInHistory(7L, organizer, from, to, pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(service).getEventCheckInHistory(7L, "host@example.com",
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), pageable);
     }
 
 }
