@@ -108,6 +108,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     Page<Booking> findAllByEventIdAndOrganizerEmail(
             @Param("eventId") Long eventId,
             @Param("organizerEmail") String organizerEmail,
+            @Param("status") BookingStatus status,
             Pageable pageable);
 
     @Query("""
@@ -158,6 +159,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             join event.organizer organizer
             where event.id = :eventId
               and lower(organizer.email) = lower(:organizerEmail)
+              and (:status is null or booking.status = :status)
             """)
     Page<OrganizerAttendeeExportRow> findAttendeeExportRowsByEventIdAndOrganizerEmail(
             @Param("eventId") Long eventId,
