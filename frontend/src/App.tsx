@@ -32,6 +32,7 @@ type BookingConfirmation = {
 
 type BookingRecord = BookingConfirmation & {
   id: number;
+  attendeeName: string;
   attendeeEmail: string;
   status: 'CONFIRMED' | 'CANCELLED';
   bookedAt: string;
@@ -129,6 +130,11 @@ function App() {
   const [organizerEndAt, setOrganizerEndAt] = useState('');
   const [organizerCapacity, setOrganizerCapacity] = useState(50);
   const [organizerSaving, setOrganizerSaving] = useState(false);
+  const [selectedAttendeeEventId, setSelectedAttendeeEventId] = useState<number | null>(null);
+  const [organizerAttendeeBookings, setOrganizerAttendeeBookings] = useState<BookingRecord[]>([]);
+  const [organizerAttendeesLoading, setOrganizerAttendeesLoading] = useState(false);
+  const [organizerAttendeesError, setOrganizerAttendeesError] = useState('');
+  const [checkingInTicketCode, setCheckingInTicketCode] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -382,6 +388,37 @@ function App() {
     } catch (requestError) {
       setOrganizerEventsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
     } finally { setOrganizerActionId(null); }
+  }
+  async function loadOrganizerAttendees(eventId: number) {
+    if (!authorization) return;
+    setSelectedAttendeeEventId(eventId);
+    setOrganizerAttendeesLoading(true);
+    setOrganizerAttendeesError('');
+    try {
+      const response = await fetch('/api/v1/organizer/events/' + eventId + '/bookings?page=0&size=50&sort=bookedAt,desc', { headers: { Accept: 'application/json', Authorization: authorization } });
+      const result = await response.json().catch(() => null) as BookingPage & ApiError | null;
+      if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+      if (!response.ok) throw new Error(result?.message || 'We could not load attendee bookings.');
+      setOrganizerAttendeeBookings(result?.content ?? []);
+    } catch (requestError) {
+      setOrganizerAttendeesError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+      setOrganizerAttendeeBookings([]);
+    } finally { setOrganizerAttendeesLoading(false); }
+  }
+
+  async function handleOrganizerCheckIn(ticketCode: string) {
+    if (!authorization || selectedAttendeeEventId === null) return;
+    setCheckingInTicketCode(ticketCode);
+    setOrganizerAttendeesError('');
+    try {
+      const response = await fetch('/api/v1/tickets/check-in', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: authorization }, body: JSON.stringify({ ticketCode }) });
+      const result = await response.json().catch(() => null) as ApiError | null;
+      if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+      if (!response.ok) throw new Error(result?.message || 'Ticket check-in failed.');
+      await loadOrganizerAttendees(selectedAttendeeEventId);
+    } catch (requestError) {
+      setOrganizerAttendeesError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+    } finally { setCheckingInTicketCode(null); }
   }
   async function handleBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -685,12 +722,27 @@ function App() {
                     </div>
                     <div className="organizer-event-meta"><span>{event.capacity} attendee places</span><span>Event #{event.id}</span></div>
                     <div className="organizer-event-actions">
+                      <button type="button" onClick={() => void loadOrganizerAttendees(event.id)} disabled={organizerAttendeesLoading && selectedAttendeeEventId === event.id}>View attendees</button>
                       {event.status === 'DRAFT' && <button type="button" disabled={organizerActionId !== null} onClick={() => void handleOrganizerLifecycle(event.id, 'publish')}>{organizerActionId === event.id ? 'Updating…' : 'Publish event'}</button>}
                       {event.status === 'PUBLISHED' && <button type="button" disabled={organizerActionId !== null} onClick={() => void handleOrganizerLifecycle(event.id, 'cancel')}>{organizerActionId === event.id ? 'Updating…' : 'Cancel event'}</button>}
                     </div>
+                    {selectedAttendeeEventId === event.id && (
+                      <div className="organizer-attendee-panel">
+                        {organizerAttendeesLoading && <p>Loading attendee reservations…</p>}
+                        {organizerAttendeesError && <p className="booking-error" role="alert">{organizerAttendeesError}</p>}
+                        {!organizerAttendeesLoading && !organizerAttendeesError && organizerAttendeeBookings.length === 0 && <p>No attendee reservations yet.</p>}
+                        {organizerAttendeeBookings.map((booking) => (
+                          <div className="organizer-attendee-row" key={booking.id}>
+                            <div><strong>{booking.attendeeName || booking.attendeeEmail}</strong><span>{booking.attendeeEmail} · {booking.quantity} {booking.quantity === 1 ? 'ticket' : 'tickets'} · {booking.status}</span></div>
+                            <div className="organizer-ticket-actions">
+                              {booking.tickets.map((ticket) => <div key={ticket.ticketCode}><code>{ticket.ticketCode.slice(0, 8)}…</code><span>{ticket.status}</span>{ticket.status === 'ACTIVE' && <button type="button" disabled={checkingInTicketCode !== null} onClick={() => void handleOrganizerCheckIn(ticket.ticketCode)}>{checkingInTicketCode === ticket.ticketCode ? 'Checking in…' : 'Check in'}</button>}</div>)}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </article>
-                ))}
-              </div>
+                ))}              </div>
             )}
           </section>
         </div>

@@ -89,6 +89,13 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<BookingResponse> getEventBookings(Long eventId, String organizerEmail, Pageable pageable) {
+        return bookingRepository.findAllByEventIdAndOrganizerEmail(eventId, organizerEmail, pageable)
+                .map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public BookingResponse getBooking(Long bookingId, String authenticatedEmail) {
         Booking booking = bookingRepository.findByIdAndAccountEmail(bookingId, authenticatedEmail)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));

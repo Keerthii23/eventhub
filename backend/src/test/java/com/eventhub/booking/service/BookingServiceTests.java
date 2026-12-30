@@ -214,4 +214,33 @@ class BookingServiceTests {
         verify(bookingRepository).findAllByAccountEmail(ATTENDEE_EMAIL, pageable);
     }
 
+
+    @Test
+    void returnsAttendeeBookingsOnlyForTheOrganizerWhoOwnsTheEvent() {
+        Booking booking = new Booking(publishedEvent, attendee, 1);
+        ReflectionTestUtils.setField(booking, "id", 48L);
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(bookingRepository.findAllByEventIdAndOrganizerEmail(7L, "host@example.com", pageable))
+                .thenReturn(new PageImpl<>(List.of(booking), pageable, 1));
+        when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(48L)).thenReturn(List.of());
+
+        var response = bookingService.getEventBookings(7L, "host@example.com", pageable);
+
+        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.getContent().getFirst().attendeeEmail()).isEqualTo(ATTENDEE_EMAIL);
+        verify(bookingRepository).findAllByEventIdAndOrganizerEmail(7L, "host@example.com", pageable);
+    }
+
+    @Test
+    void returnsNoAttendeeBookingsForAnOrganizerWhoDoesNotOwnTheEvent() {
+        PageRequest pageable = PageRequest.of(0, 20);
+        when(bookingRepository.findAllByEventIdAndOrganizerEmail(7L, "other-host@example.com", pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        var response = bookingService.getEventBookings(7L, "other-host@example.com", pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(bookingRepository).findAllByEventIdAndOrganizerEmail(7L, "other-host@example.com", pageable);
+    }
+
 }

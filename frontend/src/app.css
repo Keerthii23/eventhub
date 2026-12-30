@@ -232,3 +232,15 @@ a { color: inherit; }
   .organizer-create-toggle { width: 100%; }
   .organizer-event-meta { flex-direction: column; gap: 4px; }
 }
+
+.organizer-attendee-panel { display: grid; gap: 12px; margin-top: 14px; padding: 14px; border-radius: 10px; background: #f8f9f5; }
+.organizer-attendee-row { display: grid; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #e3e7df; }
+.organizer-attendee-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.organizer-attendee-row > div:first-child { display: grid; gap: 3px; }
+.organizer-attendee-row strong { color: #30372d; font-size: .88rem; }
+.organizer-attendee-row span { color: #73796d; font-size: .75rem; }
+.organizer-ticket-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.organizer-ticket-actions > div { display: inline-flex; align-items: center; gap: 7px; padding: 6px 8px; border: 1px solid #e2e6de; border-radius: 7px; background: #fff; }
+.organizer-ticket-actions code { color: #59624f; font-size: .7rem; }
+.organizer-ticket-actions button { border: 0; border-radius: 5px; padding: 5px 8px; background: #e8eee2; color: #3e5035; font-size: .7rem; cursor: pointer; }
+.organizer-ticket-actions button:disabled { opacity: .5; cursor: wait; }
