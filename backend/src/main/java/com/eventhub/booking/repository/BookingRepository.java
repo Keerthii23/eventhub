@@ -85,6 +85,30 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("organizerEmail") String organizerEmail,
             Pageable pageable);
 
+    @Query("""
+            select count(booking)
+            from Booking booking
+            join booking.event event
+            join event.organizer organizer
+            where lower(organizer.email) = lower(:organizerEmail)
+              and booking.status = :status
+            """)
+    long countByOrganizerEmailAndStatus(
+            @Param("organizerEmail") String organizerEmail,
+            @Param("status") BookingStatus status);
+
+    @Query("""
+            select coalesce(sum(booking.quantity), 0)
+            from Booking booking
+            join booking.event event
+            join event.organizer organizer
+            where lower(organizer.email) = lower(:organizerEmail)
+              and booking.status = :status
+            """)
+    long sumQuantityByOrganizerEmailAndStatus(
+            @Param("organizerEmail") String organizerEmail,
+            @Param("status") BookingStatus status);
+
     long countByEvent_IdAndStatus(Long eventId, BookingStatus status);
 
     @Query("""
