@@ -146,5 +146,20 @@ class EventRepositoryTests {
         assertThat(results.getContent()).extracting(Event::getTitle)
                 .containsExactly("Community Tech Day");
     }
+    @Test
+    void publicEventSearchMatchesDescriptionText() {
+        LocalDateTime start = LocalDateTime.now().plusDays(12);
+        Event event = new Event("Community Day", "Hands-on cloud native workshop",
+                "Guntur", start, start.plusHours(2), 90);
+        event.setStatus(EventStatus.PUBLISHED);
+        eventRepository.save(event);
+
+        var results = eventRepository.searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED, "cloud native", null, null,
+                org.springframework.data.domain.PageRequest.of(0, 10));
+
+        assertThat(results.getContent()).extracting(Event::getTitle)
+                .containsExactly("Community Day");
+    }
 
 }
