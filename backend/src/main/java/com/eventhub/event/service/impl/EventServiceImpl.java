@@ -15,6 +15,7 @@ import com.eventhub.event.dto.EventAvailabilityResponse;
 import com.eventhub.event.dto.OrganizerEventCapacitySummary;
 import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.exception.EventNotFoundException;
+import com.eventhub.event.exception.EventStateConflictException;
 import com.eventhub.event.mapper.EventMapper;
 import com.eventhub.event.repository.EventRepository;
 import com.eventhub.event.service.EventService;
