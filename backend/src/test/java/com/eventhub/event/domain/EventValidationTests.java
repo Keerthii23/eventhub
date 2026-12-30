@@ -2,6 +2,7 @@ package com.eventhub.event.domain;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -13,16 +14,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class EventValidationTests {
 
+    private static ValidatorFactory validatorFactory;
     private static Validator validator;
 
     @BeforeAll
     static void setUpValidator() {
-        validator = Validation.buildDefaultValidatorFactory().getValidator();
+        validatorFactory = Validation.buildDefaultValidatorFactory();
+        validator = validatorFactory.getValidator();
     }
 
     @AfterAll
-    static void closeValidator() {
-        validator.close();
+    static void closeValidatorFactory() {
+        validatorFactory.close();
     }
 
     @Test
@@ -45,9 +48,7 @@ class EventValidationTests {
                 start, start.minusMinutes(30), 50);
 
         assertThat(validator.validate(event))
-                .anySatisfy(violation -> {
-                    assertThat(violation.getPropertyPath().toString())
-                            .isEqualTo("scheduleValid");
-                });
+                .anySatisfy(violation -> assertThat(
+                        violation.getPropertyPath().toString()).isEqualTo("scheduleValid"));
     }
 }
