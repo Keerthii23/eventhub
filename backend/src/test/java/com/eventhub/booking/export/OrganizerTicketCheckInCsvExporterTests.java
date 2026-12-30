@@ -23,4 +23,18 @@ class OrganizerTicketCheckInCsvExporterTests {
                 .contains("\"ticket_code\",\"booking_reference\",\"attendee_name\",\"attendee_email\",\"checked_in_at\"")
                 .contains("\"T-1\",\"B-1\",\"A \"\"Guest\"\"\",\"guest@example.com\",\"2026-12-30T10:15\"");
     }
+    @Test
+    void neutralizesFormulaPrefixesInAttendeeSuppliedFields() throws Exception {
+        StringWriter output = new StringWriter();
+        BufferedWriter writer = new BufferedWriter(output);
+        OrganizerTicketCheckInCsvExporter.writeRows(writer, List.of(
+                new OrganizerTicketCheckInRow("T-2", "B-2", "  =HYPERLINK(\"https://bad.example\")",
+                        "@attacker.example", LocalDateTime.of(2026, 12, 30, 11, 0))));
+        writer.flush();
+
+        assertThat(output.toString())
+                .contains("'  =HYPERLINK(\"\"https://bad.example\"\")")
+                .contains(",'@attacker.example',");
+    }
+
 }
