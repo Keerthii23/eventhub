@@ -33,7 +33,7 @@ class OrganizerBookingControllerTests {
 
         assertThat(response.getContent()).isEmpty();
         verify(bookingService).searchEventBookings(
-                72L, "host@example.com", BookingStatus.CANCELLED, "smith", pageable);
+                72L, "host@example.com", BookingStatus.CANCELLED, "smith", null, null, pageable);
     }
 
     @Test
@@ -49,7 +49,7 @@ class OrganizerBookingControllerTests {
         var response = controller.getEventBookings(72L, organizer, null, null, null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(bookingService).searchEventBookings(72L, "host@example.com", null, null, pageable);
+        verify(bookingService).searchEventBookings(72L, "host@example.com", null, null, null, null, pageable);
     }
     @Test
     void forwardsAttendeeSearchAlongsideStatusAndOrganizerScope() {
@@ -67,7 +67,7 @@ class OrganizerBookingControllerTests {
 
         assertThat(response.getContent()).isEmpty();
         verify(bookingService).searchEventBookings(
-                72L, "host@example.com", BookingStatus.CONFIRMED, " alex@example.com ", pageable);
+                72L, "host@example.com", BookingStatus.CONFIRMED, " alex@example.com ", null, null, pageable);
     }
 
     @Test
