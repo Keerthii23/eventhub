@@ -5,6 +5,7 @@ import com.eventhub.booking.dto.OrganizerTicketCheckInRow;
 import com.eventhub.booking.dto.OrganizerTicketExportRow;
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
 import com.eventhub.booking.dto.TicketCheckInBatchResult;
+import com.eventhub.booking.domain.TicketStatus;
 import java.util.Collection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
