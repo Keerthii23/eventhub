@@ -174,3 +174,4 @@ class TicketServiceTests {
         verify(ticketRepository).findManifestRowsByEventIdAndOrganizerEmail(
                 42L, ORGANIZER_EMAIL, TicketStatus.USED, pageable);
     }
+}
