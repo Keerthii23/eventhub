@@ -5,6 +5,7 @@ import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.service.EventService;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
 
@@ -17,7 +18,7 @@ class EventLifecycleControllerTests {
 
     private final EventService eventService = mock(EventService.class);
     private final EventController controller = new EventController(eventService);
-    private final var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
+    private final UserDetails organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
 
     @Test
     void delegatesPublishCommand() {
