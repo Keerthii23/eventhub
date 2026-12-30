@@ -271,7 +271,7 @@ class BookingServiceTests {
         Booking booking = new Booking(publishedEvent, attendee, 1);
         ReflectionTestUtils.setField(booking, "id", 48L);
         PageRequest pageable = PageRequest.of(0, 20);
-        when(bookingRepository.findAllByEventIdAndOrganizerEmail(7L, "host@example.com", pageable))
+        when(bookingRepository.findAllByEventIdAndOrganizerEmail(7L, "host@example.com", null, pageable))
                 .thenReturn(new PageImpl<>(List.of(booking), pageable, 1));
         when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(48L)).thenReturn(List.of());
 
@@ -306,7 +306,7 @@ class BookingServiceTests {
                 7L, "other-host@example.com", null, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        var response = bookingService.exportEventAttendees(7L, "other-host@example.com", pageable);
+        var response = bookingService.exportEventAttendees(7L, "other-host@example.com", null, pageable);
 
         assertThat(response.getContent()).isEmpty();
         verify(bookingRepository).findAttendeeExportRowsByEventIdAndOrganizerEmail(
