@@ -9,6 +9,7 @@ import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.export.EventCalendarExporter;
 import com.eventhub.event.export.OrganizerEventCsvExporter;
 import com.eventhub.event.service.EventService;
+import com.eventhub.event.support.EventDateRangeValidator;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.data.domain.Page;
