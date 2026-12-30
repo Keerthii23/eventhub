@@ -13,6 +13,14 @@ type EventItem = {
   status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
 };
 
+type AccountProfile = {
+  id: number;
+  fullName: string;
+  email: string;
+  role: 'ATTENDEE' | 'ORGANIZER';
+  createdAt: string;
+};
+
 type BookingTicket = { ticketCode: string; status: string };
 
 type BookingConfirmation = {
@@ -30,6 +38,8 @@ type EventPage = {
   first: boolean;
   last: boolean;
 };
+
+type ApiError = { message?: string };
 
 const dateFormatter = new Intl.DateTimeFormat('en', {
   weekday: 'short',
@@ -53,6 +63,13 @@ function formatTime(value: string): string {
   return Number.isNaN(date.getTime()) ? '' : timeFormatter.format(date);
 }
 
+function createBasicAuthorization(email: string, password: string): string {
+  const bytes = new TextEncoder().encode(`${email}:${password}`);
+  let binary = '';
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return `Basic ${btoa(binary)}`;
+}
+
 function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [draftSearch, setDraftSearch] = useState('');
@@ -64,8 +81,14 @@ function App() {
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
-  const [attendeeName, setAttendeeName] = useState('');
-  const [attendeeEmail, setAttendeeEmail] = useState('');
+  const [account, setAccount] = useState<AccountProfile | null>(null);
+  const [authorization, setAuthorization] = useState('');
+  const [authMode, setAuthMode] = useState<'register' | 'sign-in'>('register');
+  const [authFullName, setAuthFullName] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingError, setBookingError] = useState('');
@@ -118,34 +141,98 @@ function App() {
   function openBooking(event: EventItem) {
     setSelectedEvent(event);
     setBookingError('');
+    setAuthError('');
     setBookingConfirmation(null);
     setQuantity(1);
   }
 
   function closeBooking() {
-    if (bookingLoading) return;
+    if (bookingLoading || authLoading) return;
     setSelectedEvent(null);
     setBookingConfirmation(null);
+    setBookingError('');
+    setAuthError('');
+  }
+
+  async function handleAuthentication(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthLoading(true);
+    setAuthError('');
+
+    const email = authEmail.trim().toLowerCase();
+    const nextAuthorization = createBasicAuthorization(email, authPassword);
+
+    try {
+      const registering = authMode === 'register';
+      const response = await fetch(registering ? '/api/v1/auth/register' : '/api/v1/auth/me', {
+        method: registering ? 'POST' : 'GET',
+        headers: {
+          Accept: 'application/json',
+          ...(registering ? { 'Content-Type': 'application/json' } : { Authorization: nextAuthorization }),
+        },
+        ...(registering ? {
+          body: JSON.stringify({
+            fullName: authFullName.trim(),
+            email,
+            password: authPassword,
+          }),
+        } : {}),
+      });
+
+      const result = await response.json().catch(() => null) as AccountProfile & ApiError | null;
+      if (!response.ok) {
+        const message = response.status === 401
+          ? 'That email and password combination was not accepted.'
+          : result?.message || 'We could not complete account setup. Please try again.';
+        throw new Error(message);
+      }
+      if (!result?.email || !result.fullName) {
+        throw new Error('The account response could not be read. Please try again.');
+      }
+
+      setAccount(result);
+      setAuthorization(nextAuthorization);
+      setAuthPassword('');
+      setAuthError('');
+    } catch (requestError) {
+      setAuthError(requestError instanceof Error ? requestError.message : 'Something went wrong. Please try again.');
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  function signOut() {
+    setAccount(null);
+    setAuthorization('');
+    setAuthMode('sign-in');
+    setAuthPassword('');
+    setAuthError('');
     setBookingError('');
   }
 
   async function handleBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedEvent) return;
+    if (!selectedEvent || !account || !authorization) return;
     setBookingLoading(true);
     setBookingError('');
     try {
       const response = await fetch('/api/v1/bookings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: authorization,
+        },
         body: JSON.stringify({
           eventId: selectedEvent.id,
-          attendeeName: attendeeName.trim(),
-          attendeeEmail: attendeeEmail.trim(),
           quantity,
         }),
       });
-      const result = await response.json().catch(() => null) as BookingConfirmation & { message?: string } | null;
+      const result = await response.json().catch(() => null) as BookingConfirmation & ApiError | null;
+      if (response.status === 401) {
+        signOut();
+        throw new Error('Your sign-in has expired. Please sign in again to reserve your place.');
+      }
       if (!response.ok) {
         const message = result?.message || (response.status === 409
           ? 'This event no longer has enough available places. Please adjust your ticket quantity.'
@@ -301,26 +388,59 @@ function App() {
           if (event.target === event.currentTarget) closeBooking();
         }}>
           <section className="booking-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-title">
-            <button className="booking-close" type="button" aria-label="Close booking" onClick={closeBooking} disabled={bookingLoading}>×</button>
+            <button className="booking-close" type="button" aria-label="Close booking" onClick={closeBooking} disabled={bookingLoading || authLoading}>×</button>
             {!bookingConfirmation ? (
               <>
                 <p className="eyebrow">SAVE YOUR PLACE</p>
                 <h2 id="booking-title">Book your <em>experience.</em></h2>
                 <p className="booking-event-name">{selectedEvent.title}</p>
                 <p className="booking-event-meta">{formatDate(selectedEvent.startAt)} · {selectedEvent.venue}</p>
-                <form className="booking-form" onSubmit={handleBooking}>
-                  <label htmlFor="attendee-name">Full name</label>
-                  <input id="attendee-name" autoComplete="name" required maxLength={120} value={attendeeName} onChange={(event) => setAttendeeName(event.target.value)} placeholder="Your name" />
-                  <label htmlFor="attendee-email">Email address</label>
-                  <input id="attendee-email" type="email" autoComplete="email" required maxLength={254} value={attendeeEmail} onChange={(event) => setAttendeeEmail(event.target.value)} placeholder="you@example.com" />
-                  <label htmlFor="ticket-quantity">Number of tickets</label>
-                  <input id="ticket-quantity" type="number" min={1} step={1} required value={quantity} onChange={(event) => setQuantity(Math.max(1, Number(event.target.value)))} />
-                  {bookingError && <p className="booking-error" role="alert">{bookingError}</p>}
-                  <button className="booking-submit" type="submit" disabled={bookingLoading || quantity < 1 || !Number.isInteger(quantity)}>
-                    {bookingLoading ? 'Confirming reservation…' : 'Confirm booking'}
-                  </button>
-                </form>
-                <p className="booking-note">Your reservation is confirmed only after the booking succeeds.</p>
+
+                {account ? (
+                  <>
+                    <div className="signed-in-account">
+                      <div>
+                        <span>SIGNED IN AS</span>
+                        <strong>{account.fullName}</strong>
+                        <small>{account.email}</small>
+                      </div>
+                      <button type="button" onClick={signOut} disabled={bookingLoading}>Sign out</button>
+                    </div>
+                    <form className="booking-form" onSubmit={handleBooking}>
+                      <label htmlFor="ticket-quantity">Number of tickets</label>
+                      <input id="ticket-quantity" type="number" min={1} step={1} required value={quantity} onChange={(event) => setQuantity(Math.max(1, Number(event.target.value)))} />
+                      {bookingError && <p className="booking-error" role="alert">{bookingError}</p>}
+                      <button className="booking-submit" type="submit" disabled={bookingLoading || quantity < 1 || !Number.isInteger(quantity)}>
+                        {bookingLoading ? 'Confirming reservation…' : 'Confirm booking'}
+                      </button>
+                    </form>
+                    <p className="booking-note">Your reservation is linked to this account.</p>
+                  </>
+                ) : (
+                  <>
+                    <div className="auth-tabs" role="group" aria-label="Account action">
+                      <button type="button" className={authMode === 'register' ? 'auth-tab-active' : ''} onClick={() => { setAuthMode('register'); setAuthError(''); }}>Create account</button>
+                      <button type="button" className={authMode === 'sign-in' ? 'auth-tab-active' : ''} onClick={() => { setAuthMode('sign-in'); setAuthError(''); }}>Sign in</button>
+                    </div>
+                    <form className="booking-form" onSubmit={handleAuthentication}>
+                      {authMode === 'register' && (
+                        <>
+                          <label htmlFor="account-name">Full name</label>
+                          <input id="account-name" autoComplete="name" required maxLength={120} value={authFullName} onChange={(event) => setAuthFullName(event.target.value)} placeholder="Your name" />
+                        </>
+                      )}
+                      <label htmlFor="account-email">Email address</label>
+                      <input id="account-email" type="email" autoComplete="email" required maxLength={254} value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="you@example.com" />
+                      <label htmlFor="account-password">Password</label>
+                      <input id="account-password" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} required minLength={8} maxLength={72} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder="At least 8 characters" />
+                      {authError && <p className="booking-error" role="alert">{authError}</p>}
+                      <button className="booking-submit" type="submit" disabled={authLoading}>
+                        {authLoading ? 'Please wait…' : authMode === 'register' ? 'Create account and continue' : 'Sign in and continue'}
+                      </button>
+                    </form>
+                    <p className="booking-note">Your sign-in is kept only in this open page and is cleared when you refresh or close it.</p>
+                  </>
+                )}
               </>
             ) : (
               <div className="booking-success" aria-live="polite">
