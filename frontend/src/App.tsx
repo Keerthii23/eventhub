@@ -109,6 +109,7 @@ function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [draftSearch, setDraftSearch] = useState('');
   const [search, setSearch] = useState('');
+  const [eventSort, setEventSort] = useState<'startAt,asc' | 'startAt,desc'>('startAt,asc');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [totalEvents, setTotalEvents] = useState(0);
@@ -183,7 +184,7 @@ function App() {
     async function loadEvents() {
       setLoading(true);
       setError('');
-      const params = new URLSearchParams({ page: String(page), size: '9', sort: 'startAt,asc' });
+      const params = new URLSearchParams({ page: String(page), size: '9', sort: eventSort });
       if (search.trim()) params.set('search', search.trim());
 
       try {
@@ -213,7 +214,7 @@ function App() {
 
     void loadEvents();
     return () => controller.abort();
-  }, [page, search, reloadKey]);
+  }, [page, search, eventSort, reloadKey]);
 
   useEffect(() => {
     if (!showOrganizerDashboard || account?.role !== 'ORGANIZER' || !authorization) return;
@@ -634,6 +635,11 @@ function App() {
               Clear
             </button>
           )}
+          <label className="visually-hidden" htmlFor="event-sort">Sort events</label>
+          <select id="event-sort" className="event-sort-select" value={eventSort} onChange={(event) => { setEventSort(event.target.value as 'startAt,asc' | 'startAt,desc'); setPage(0); }}>
+            <option value="startAt,asc">Soonest first</option>
+            <option value="startAt,desc">Latest first</option>
+          </select>
           <button className="search-button" type="submit">Search <span aria-hidden="true">→</span></button>
         </form>
 
