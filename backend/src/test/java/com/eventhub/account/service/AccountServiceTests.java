@@ -86,4 +86,33 @@ class AccountServiceTests {
                 account -> account.getRole() == AccountRole.ORGANIZER));
     }
 
+    @Test
+    void changesPasswordOnlyAfterVerifyingCurrentPassword() {
+        String oldHash = passwordEncoder.encode("old-password-123");
+        Account account = new Account("Event Attendee", "attendee@example.com", oldHash);
+        when(accountRepository.findByEmailIgnoreCase("attendee@example.com"))
+                .thenReturn(Optional.of(account));
+        when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        accountService.changePassword("attendee@example.com", "old-password-123", "new-password-456");
+
+        assertThat(passwordEncoder.matches("new-password-456", account.getPasswordHash())).isTrue();
+        assertThat(passwordEncoder.matches("old-password-123", account.getPasswordHash())).isFalse();
+        verify(accountRepository).save(account);
+    }
+
+    @Test
+    void rejectsPasswordChangeWhenCurrentPasswordIsIncorrect() {
+        Account account = new Account("Event Attendee", "attendee@example.com",
+                passwordEncoder.encode("actual-password"));
+        when(accountRepository.findByEmailIgnoreCase("attendee@example.com"))
+                .thenReturn(Optional.of(account));
+
+        assertThatThrownBy(() -> accountService.changePassword(
+                "attendee@example.com", "wrong-password", "new-password-456"))
+                .isInstanceOf(com.eventhub.account.exception.PasswordChangeRejectedException.class);
+
+        verify(accountRepository, never()).save(any(Account.class));
+    }
+
 }
