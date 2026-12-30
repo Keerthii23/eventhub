@@ -253,6 +253,7 @@ function App() {
         setOrganizerDashboardSummary(summary);
       } catch (requestError) {
         if (requestError instanceof Error && requestError.name === 'AbortError') return;
+        setOrganizerDashboardSummary(null);
         setOrganizerEventsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
       } finally { if (!controller.signal.aborted) setOrganizerEventsLoading(false); }
     }
