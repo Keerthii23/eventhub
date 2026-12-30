@@ -49,4 +49,22 @@ class OrganizerTicketCsvExporterTests {
         assertThat(csv).contains("\"'  =SUM(1,1)\"");
         assertThat(csv).contains("\"'\t+cmd@example.com\"");
     }
+    @Test
+    void neutralizesFormulaCellsBeginningWithNewlinesAndWhitespace() {
+        var newlineFormula = new OrganizerTicketExportRow(
+                "ticket-333", "booking-333", String.valueOf((char) 10) + "=SUM(1,2)",
+                "attendee@example.com", TicketStatus.ACTIVE,
+                LocalDateTime.of(2026, 12, 30, 9, 10), null);
+        var spacedFormula = new OrganizerTicketExportRow(
+                "ticket-444", "booking-444", "  @HYPERLINK(\"https://example.com\")",
+                "attendee@example.com", TicketStatus.ACTIVE,
+                LocalDateTime.of(2026, 12, 30, 9, 15), null);
+
+        String csv = new String(OrganizerTicketCsvExporter.export(
+                List.of(newlineFormula, spacedFormula)), StandardCharsets.UTF_8);
+
+        assertThat(csv).contains("\"'" + String.valueOf((char) 10) + "=SUM(1,2)\"");
+        assertThat(csv).contains("\"'  @HYPERLINK(\"\"https://example.com\"\")\"");
+    }
+
 }
