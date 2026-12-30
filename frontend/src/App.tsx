@@ -880,6 +880,11 @@ function App() {
                         {organizerAttendeesLoading && <p>Loading attendee reservations…</p>}
                         {organizerAttendeesError && <p className="booking-error" role="alert">{organizerAttendeesError}</p>}
                         {!organizerAttendeesLoading && !organizerAttendeesError && organizerAttendeeBookings.length === 0 && <p>No attendee reservations yet.</p>}
+                        {!organizerAttendeesLoading && organizerAttendeeTotalElements > 0 && (
+                          <div className="organizer-roster-summary" aria-live="polite">
+                            Showing {organizerAttendeePage * 20 + 1}–{organizerAttendeePage * 20 + organizerAttendeeBookings.length} of {organizerAttendeeTotalElements} reservations
+                          </div>
+                        )}
                         {organizerAttendeeBookings.map((booking) => (
                           <div className="organizer-attendee-row" key={booking.id}>
                             <div><strong>{booking.attendeeName || booking.attendeeEmail}</strong><span>{booking.attendeeEmail} · {booking.quantity} {booking.quantity === 1 ? 'ticket' : 'tickets'} · {booking.status}</span></div>
@@ -888,6 +893,13 @@ function App() {
                             </div>
                           </div>
                         ))}
+                        {organizerAttendeeTotalPages > 1 && (
+                          <nav className="organizer-roster-pagination" aria-label="Attendee roster pages">
+                            <button type="button" disabled={organizerAttendeesLoading || organizerAttendeePage === 0} onClick={() => void loadOrganizerAttendees(event.id, organizerAttendeePage - 1)}>Previous</button>
+                            <span>Page {organizerAttendeePage + 1} of {organizerAttendeeTotalPages}</span>
+                            <button type="button" disabled={organizerAttendeesLoading || organizerAttendeePage + 1 >= organizerAttendeeTotalPages} onClick={() => void loadOrganizerAttendees(event.id, organizerAttendeePage + 1)}>Next</button>
+                          </nav>
+                        )}
                       </div>
                     )}
                   </article>
