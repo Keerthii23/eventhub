@@ -2,6 +2,7 @@ package com.eventhub.event.controller;
 
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
+import com.eventhub.event.dto.DuplicateEventRequest;
 import com.eventhub.event.dto.EventResponse;
 import com.eventhub.event.dto.EventAvailabilityResponse;
 import com.eventhub.event.dto.UpdateEventRequest;
@@ -119,8 +120,10 @@ public class EventController {
     @ResponseStatus(HttpStatus.CREATED)
     public EventResponse duplicateEvent(
             @PathVariable Long eventId,
+            @RequestBody(required = false) @Valid DuplicateEventRequest request,
             @AuthenticationPrincipal UserDetails organizer) {
-        return eventService.duplicateEvent(eventId, organizer.getUsername());
+        return eventService.duplicateEvent(eventId, organizer.getUsername(),
+                request == null ? null : request.title());
     }
 
     @DeleteMapping("/{eventId}")
