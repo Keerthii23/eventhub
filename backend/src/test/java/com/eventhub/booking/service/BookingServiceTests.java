@@ -235,6 +235,24 @@ class BookingServiceTests {
     }
 
     @Test
+    void searchesAttendeeBookingsByEventTitleOrReferenceAndKeepsStatusFilter() {
+        Booking booking = new Booking(publishedEvent, attendee, 1);
+        ReflectionTestUtils.setField(booking, "id", 50L);
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(bookingRepository.searchAttendeeBookings(
+                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", pageable))
+                .thenReturn(new PageImpl<>(List.of(booking), pageable, 1));
+        when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(50L)).thenReturn(List.of());
+
+        var result = bookingService.searchMyBookings(
+                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "  summit  ", pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        verify(bookingRepository).searchAttendeeBookings(
+                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", pageable);
+    }
+
+    @Test
     void exportsOnlyTheAuthenticatedAttendeesBookingSummaryRows() {
         PageRequest pageable = PageRequest.of(0, 500);
         AttendeeBookingExportRow row = new AttendeeBookingExportRow(
