@@ -110,7 +110,7 @@ class EventRepositoryTests {
         var results = eventRepository.searchPublishedEventsByDateRange(
                 EventStatus.PUBLISHED, null,
                 LocalDateTime.of(2027, 1, 1, 0, 0),
-                LocalDateTime.of(2027, 2, 1, 0, 0),
+                LocalDateTime.of(2027, 2, 1, 0, 0), null, null,
                 org.springframework.data.domain.PageRequest.of(0, 10));
 
         assertThat(results.getContent())
@@ -140,7 +140,7 @@ class EventRepositoryTests {
         eventRepository.save(event);
 
         var results = eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, "keerthi", null, null,
+                EventStatus.PUBLISHED, "keerthi", null, null, null, null,
                 org.springframework.data.domain.PageRequest.of(0, 10));
 
         assertThat(results.getContent()).extracting(Event::getTitle)
@@ -155,11 +155,26 @@ class EventRepositoryTests {
         eventRepository.save(event);
 
         var results = eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, "cloud native", null, null,
+                EventStatus.PUBLISHED, "cloud native", null, null, null, null,
                 org.springframework.data.domain.PageRequest.of(0, 10));
 
         assertThat(results.getContent()).extracting(Event::getTitle)
                 .containsExactly("Community Day");
+    }
+
+    @Test
+    void filtersPublishedEventsByMinimumAndMaximumCapacity() {
+        LocalDateTime start = LocalDateTime.now().plusDays(10);
+        Event small = new Event("Small Workshop", null, "Guntur", start, start.plusHours(1), 40);
+        small.setStatus(EventStatus.PUBLISHED);
+        Event large = new Event("Large Conference", null, "Vijayawada",
+                start.plusDays(1), start.plusDays(1).plusHours(2), 300);
+        large.setStatus(EventStatus.PUBLISHED);
+        eventRepository.saveAll(java.util.List.of(small, large));
+        var results = eventRepository.searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED, null, null, null, 100, 400,
+                org.springframework.data.domain.PageRequest.of(0, 10));
+        assertThat(results.getContent()).extracting(Event::getTitle).containsExactly("Large Conference");
     }
 
 }

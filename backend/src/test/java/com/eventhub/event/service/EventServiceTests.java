@@ -180,7 +180,7 @@ class EventServiceTests {
     void returnsOnlyPublishedEventsForDiscovery() {
         ownedEvent.setStatus(EventStatus.PUBLISHED);
         when(eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, null, null, null, PageRequest.of(0, 10)))
+                EventStatus.PUBLISHED, null, null, null, null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of(ownedEvent)));
         var result = eventService.getPublishedEvents(null, PageRequest.of(0, 10));
         assertThat(result.getContent()).hasSize(1);
@@ -190,12 +190,12 @@ class EventServiceTests {
     @Test
     void trimsSearchTextAndTreatsBlankSearchAsNoFilter() {
         when(eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, "Vijayawada", null, null, PageRequest.of(0, 10)))
+                EventStatus.PUBLISHED, "Vijayawada", null, null, null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of(ownedEvent)));
         assertThat(eventService.getPublishedEvents(" Vijayawada ", PageRequest.of(0, 10))
                 .getContent()).hasSize(1);
         when(eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, null, null, null, PageRequest.of(0, 10)))
+                EventStatus.PUBLISHED, null, null, null, null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of()));
         assertThat(eventService.getPublishedEvents("  ", PageRequest.of(0, 10)).getContent()).isEmpty();
     }
@@ -207,7 +207,7 @@ class EventServiceTests {
         LocalDate to = LocalDate.of(2027, 1, 31);
         when(eventRepository.searchPublishedEventsByDateRange(
                 EventStatus.PUBLISHED, "meetup",
-                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), pageable))
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(ownedEvent), pageable, 1));
 
         var result = eventService.getPublishedEvents(" meetup ", from, to, pageable);
@@ -215,7 +215,7 @@ class EventServiceTests {
         assertThat(result.getContent()).hasSize(1);
         verify(eventRepository).searchPublishedEventsByDateRange(
                 EventStatus.PUBLISHED, "meetup",
-                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), pageable);
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), null, null, pageable);
     }
 
     @Test

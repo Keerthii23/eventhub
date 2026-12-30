@@ -49,8 +49,10 @@ public class EventController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Integer minCapacity,
+            @RequestParam(required = false) Integer maxCapacity,
             @PageableDefault(size = 20, sort = "startAt") Pageable pageable) {
-        return eventService.getPublishedEvents(search, fromDate, toDate, pageable);
+        return eventService.getPublishedEvents(search, fromDate, toDate, minCapacity, maxCapacity, pageable);
     }
 
     @GetMapping("/upcoming")
