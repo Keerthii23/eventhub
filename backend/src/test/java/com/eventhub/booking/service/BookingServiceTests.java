@@ -1,5 +1,7 @@
 package com.eventhub.booking.service;
 
+import com.eventhub.account.domain.Account;
+import com.eventhub.account.repository.AccountRepository;
 import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.domain.Ticket;
@@ -35,18 +37,27 @@ import static org.mockito.Mockito.when;
 
 class BookingServiceTests {
 
+    private static final String ATTENDEE_EMAIL = "attendee@example.com";
+
     private BookingRepository bookingRepository;
     private EventRepository eventRepository;
     private TicketRepository ticketRepository;
+    private AccountRepository accountRepository;
     private BookingServiceImpl bookingService;
     private Event publishedEvent;
+    private Account attendee;
 
     @BeforeEach
     void setUp() {
         bookingRepository = mock(BookingRepository.class);
         eventRepository = mock(EventRepository.class);
         ticketRepository = mock(TicketRepository.class);
-        bookingService = new BookingServiceImpl(bookingRepository, eventRepository, ticketRepository);
+        accountRepository = mock(AccountRepository.class);
+        bookingService = new BookingServiceImpl(
+                bookingRepository, eventRepository, ticketRepository, accountRepository);
+
+        attendee = new Account("Event Attendee", ATTENDEE_EMAIL, "encoded-password");
+        when(accountRepository.findByEmailIgnoreCase(ATTENDEE_EMAIL)).thenReturn(Optional.of(attendee));
 
         LocalDateTime start = LocalDateTime.now().plusDays(5);
         publishedEvent = new Event("Developer Summit", "Tech talks", "Vijayawada",
@@ -56,9 +67,8 @@ class BookingServiceTests {
     }
 
     @Test
-    void createsBookingAndIssuesOneTicketForEachReservedSeat() {
-        CreateBookingRequest request = new CreateBookingRequest(
-                7L, "  Keerthi  ", " USER@EXAMPLE.COM ", 3);
+    void createsBookingForAuthenticatedAccountAndIssuesOneTicketPerSeat() {
+        CreateBookingRequest request = new CreateBookingRequest(7L, 3);
         when(eventRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(publishedEvent));
         when(bookingRepository.sumQuantityByEventAndStatuses(
                 7L, List.of(BookingStatus.CONFIRMED))).thenReturn(5L);
@@ -66,13 +76,14 @@ class BookingServiceTests {
                 .thenAnswer(invocation -> invocation.getArgument(0));
         when(ticketRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        BookingResponse response = bookingService.createBooking(request);
+        BookingResponse response = bookingService.createBooking(request, ATTENDEE_EMAIL);
 
-        assertThat(response.attendeeName()).isEqualTo("Keerthi");
-        assertThat(response.attendeeEmail()).isEqualTo("user@example.com");
+        assertThat(response.attendeeName()).isEqualTo("Event Attendee");
+        assertThat(response.attendeeEmail()).isEqualTo(ATTENDEE_EMAIL);
         assertThat(response.quantity()).isEqualTo(3);
         assertThat(response.status()).isEqualTo(BookingStatus.CONFIRMED);
-        verify(eventRepository).findByIdForUpdate(7L);
+        verify(bookingRepository).save(org.mockito.ArgumentMatchers.argThat(
+                booking -> booking.getAccount() == attendee));
         verify(ticketRepository).saveAll(org.mockito.ArgumentMatchers.argThat(tickets -> {
             List<Ticket> issued = StreamSupport.stream(tickets.spliterator(), false).toList();
             return issued.size() == 3
@@ -87,7 +98,7 @@ class BookingServiceTests {
                 7L, List.of(BookingStatus.CONFIRMED))).thenReturn(19L);
 
         assertThatThrownBy(() -> bookingService.createBooking(
-                new CreateBookingRequest(7L, "Attendee", "attendee@example.com", 2)))
+                new CreateBookingRequest(7L, 2), ATTENDEE_EMAIL))
                 .isInstanceOf(EventCapacityExceededException.class);
         verify(ticketRepository, never()).saveAll(anyList());
     }
@@ -98,25 +109,49 @@ class BookingServiceTests {
         when(eventRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(publishedEvent));
 
         assertThatThrownBy(() -> bookingService.createBooking(
-                new CreateBookingRequest(7L, "Attendee", "attendee@example.com", 1)))
+                new CreateBookingRequest(7L, 1), ATTENDEE_EMAIL))
                 .isInstanceOf(EventStateConflictException.class);
         verify(ticketRepository, never()).saveAll(anyList());
     }
 
     @Test
-    void cancelsConfirmedBookingAndVoidsEveryActiveTicket() {
-        Booking booking = new Booking(publishedEvent, "Attendee", "attendee@example.com", 2);
+    void returnsBookingOnlyToItsAuthenticatedOwner() {
+        Booking booking = new Booking(publishedEvent, attendee, 1);
+        ReflectionTestUtils.setField(booking, "id", 43L);
+        when(bookingRepository.findByIdAndAccountEmail(43L, ATTENDEE_EMAIL))
+                .thenReturn(Optional.of(booking));
+        when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(43L)).thenReturn(List.of());
+
+        BookingResponse response = bookingService.getBooking(43L, ATTENDEE_EMAIL);
+
+        assertThat(response.attendeeEmail()).isEqualTo(ATTENDEE_EMAIL);
+        verify(bookingRepository).findByIdAndAccountEmail(43L, ATTENDEE_EMAIL);
+    }
+
+    @Test
+    void hidesBookingWhenRequestedByAnotherAccount() {
+        when(bookingRepository.findByIdAndAccountEmail(44L, "other@example.com"))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> bookingService.getBooking(44L, "other@example.com"))
+                .isInstanceOf(BookingNotFoundException.class);
+    }
+
+    @Test
+    void cancelsOnlyOwnersBookingAndVoidsEveryActiveTicket() {
+        Booking booking = new Booking(publishedEvent, attendee, 2);
         ReflectionTestUtils.setField(booking, "id", 44L);
         Ticket firstTicket = new Ticket(booking);
         Ticket secondTicket = new Ticket(booking);
         List<Ticket> tickets = List.of(firstTicket, secondTicket);
 
-        when(bookingRepository.findByIdForUpdate(44L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByIdAndAccountEmailForUpdate(44L, ATTENDEE_EMAIL))
+                .thenReturn(Optional.of(booking));
         when(eventRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(publishedEvent));
         when(ticketRepository.findByBookingIdForUpdate(44L)).thenReturn(tickets);
         when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(44L)).thenReturn(tickets);
 
-        BookingResponse response = bookingService.cancelBooking(44L);
+        BookingResponse response = bookingService.cancelBooking(44L, ATTENDEE_EMAIL);
 
         assertThat(response.status()).isEqualTo(BookingStatus.CANCELLED);
         assertThat(response.tickets()).hasSize(2)
@@ -126,35 +161,38 @@ class BookingServiceTests {
 
     @Test
     void rejectsCancellationWhenAnyTicketHasAlreadyBeenUsed() {
-        Booking booking = new Booking(publishedEvent, "Attendee", "attendee@example.com", 1);
+        Booking booking = new Booking(publishedEvent, attendee, 1);
         ReflectionTestUtils.setField(booking, "id", 45L);
         Ticket usedTicket = new Ticket(booking);
         usedTicket.markUsed();
 
-        when(bookingRepository.findByIdForUpdate(45L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByIdAndAccountEmailForUpdate(45L, ATTENDEE_EMAIL))
+                .thenReturn(Optional.of(booking));
         when(eventRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(publishedEvent));
         when(ticketRepository.findByBookingIdForUpdate(45L)).thenReturn(List.of(usedTicket));
 
-        assertThatThrownBy(() -> bookingService.cancelBooking(45L))
+        assertThatThrownBy(() -> bookingService.cancelBooking(45L, ATTENDEE_EMAIL))
                 .isInstanceOf(BookingStateConflictException.class);
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
     }
 
     @Test
     void rejectsRepeatedBookingCancellation() {
-        Booking booking = new Booking(publishedEvent, "Attendee", "attendee@example.com", 1);
+        Booking booking = new Booking(publishedEvent, attendee, 1);
         booking.cancel();
-        when(bookingRepository.findByIdForUpdate(46L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByIdAndAccountEmailForUpdate(46L, ATTENDEE_EMAIL))
+                .thenReturn(Optional.of(booking));
 
-        assertThatThrownBy(() -> bookingService.cancelBooking(46L))
+        assertThatThrownBy(() -> bookingService.cancelBooking(46L, ATTENDEE_EMAIL))
                 .isInstanceOf(BookingStateConflictException.class);
     }
 
     @Test
-    void reportsMissingBookingDuringCancellation() {
-        when(bookingRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
+    void reportsMissingBookingDuringCancellationWithoutLeakingItsExistence() {
+        when(bookingRepository.findByIdAndAccountEmailForUpdate(999L, "other@example.com"))
+                .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> bookingService.cancelBooking(999L))
+        assertThatThrownBy(() -> bookingService.cancelBooking(999L, "other@example.com"))
                 .isInstanceOf(BookingNotFoundException.class);
     }
 }
