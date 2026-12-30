@@ -99,6 +99,21 @@ class OrganizerAnalyticsServiceTests {
     }
 
     @Test
+    void dashboardSummaryIsScopedToTheRequestedOrganizerEmail() {
+        String otherOrganizer = "different-host@example.com";
+
+        var result = analyticsService.getDashboardSummary(otherOrganizer);
+
+        assertThat(result.totalEvents()).isZero();
+        assertThat(result.totalCapacity()).isZero();
+        assertThat(result.registeredAttendees()).isZero();
+        assertThat(result.checkedInTickets()).isZero();
+        verify(eventRepository).countByOrganizerEmailAndStatus(otherOrganizer, EventStatus.DRAFT);
+        verify(bookingRepository).sumQuantityByOrganizerEmailAndStatus(
+                otherOrganizer, BookingStatus.CONFIRMED);
+    }
+
+    @Test
     void hidesAnalyticsForEventsOwnedByAnotherOrganizer() {
         when(eventRepository.findByIdAndOrganizerEmail(31L, "other@example.com"))
                 .thenReturn(Optional.empty());
