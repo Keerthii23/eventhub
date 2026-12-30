@@ -339,6 +339,49 @@ function App() {
     }
   }
 
+  function openOrganizerDashboard() {
+    setShowOrganizerDashboard(true);
+    setShowBookingHistory(false);
+    setOrganizerEventsError('');
+  }
+
+  async function handleCreateOrganizerEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!authorization) return;
+    setOrganizerSaving(true);
+    setOrganizerEventsError('');
+    try {
+      const response = await fetch('/api/v1/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: authorization },
+        body: JSON.stringify({ title: organizerTitle.trim(), description: organizerDescription.trim() || null, venue: organizerVenue.trim(), startAt: new Date(organizerStartAt).toISOString(), endAt: new Date(organizerEndAt).toISOString(), capacity: organizerCapacity }),
+      });
+      const result = await response.json().catch(() => null) as EventItem & ApiError | null;
+      if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+      if (!response.ok) throw new Error(result?.message || 'We could not create this event.');
+      setOrganizerTitle(''); setOrganizerDescription(''); setOrganizerVenue(''); setOrganizerStartAt(''); setOrganizerEndAt(''); setOrganizerCapacity(50);
+      setOrganizerFormOpen(false);
+      setOrganizerReloadKey((current) => current + 1);
+    } catch (requestError) {
+      setOrganizerEventsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+    } finally { setOrganizerSaving(false); }
+  }
+
+  async function handleOrganizerLifecycle(eventId: number, action: 'publish' | 'cancel') {
+    if (!authorization) return;
+    setOrganizerActionId(eventId);
+    setOrganizerEventsError('');
+    try {
+      const response = await fetch('/api/v1/events/' + eventId + '/' + action, { method: 'PATCH', headers: { Accept: 'application/json', Authorization: authorization } });
+      const result = await response.json().catch(() => null) as ApiError | null;
+      if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+      if (!response.ok) throw new Error(result?.message || 'We could not ' + action + ' this event.');
+      setOrganizerReloadKey((current) => current + 1);
+      setReloadKey((current) => current + 1);
+    } catch (requestError) {
+      setOrganizerEventsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+    } finally { setOrganizerActionId(null); }
+  }
   async function handleBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedEvent || !account || !authorization) return;
@@ -390,6 +433,7 @@ function App() {
           <a className="nav-active" href="#discover">Discover</a>
           <a href="#about">How it works</a>
           {account && <button className="nav-action" type="button" onClick={openMyBookings}>My bookings</button>}
+          {account?.role === 'ORGANIZER' && <button className="nav-action" type="button" onClick={openOrganizerDashboard}>Organizer studio</button>}
         </nav>
         <a className="organizer-link" href="mailto:hello@eventhub.example">Host an event <span aria-hidden="true">↗</span></a>
       </header>
