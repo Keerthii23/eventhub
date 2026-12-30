@@ -1,0 +1,18 @@
+package com.eventhub.booking.dto;
+
+import com.eventhub.event.domain.EventStatus;
+
+/** Aggregated attendance and capacity figures for an organizer-owned event. */
+public record OrganizerEventAnalytics(
+        Long eventId,
+        String eventTitle,
+        EventStatus eventStatus,
+        int capacity,
+        long confirmedBookings,
+        long cancelledBookings,
+        long registeredAttendees,
+        long activeTickets,
+        long checkedInTickets,
+        long remainingCapacity
+) {
+}
