@@ -2,6 +2,7 @@ package com.eventhub.account.controller;
 
 import com.eventhub.account.dto.AccountResponse;
 import com.eventhub.account.dto.RegisterAccountRequest;
+import com.eventhub.account.dto.ChangePasswordRequest;
 import com.eventhub.account.service.AccountService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
