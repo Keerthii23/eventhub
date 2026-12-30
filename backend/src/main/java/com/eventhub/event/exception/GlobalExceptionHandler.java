@@ -1,0 +1,43 @@
+package com.eventhub.event.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Converts application and request failures into consistent API responses. */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(EventNotFoundException.class)
+    public ResponseEntity<ApiError> handleEventNotFound(EventNotFoundException exception) {
+        return buildError(HttpStatus.NOT_FOUND, exception.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException exception) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        exception.getBindingResult().getFieldErrors().forEach(error ->
+                fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        exception.getBindingResult().getGlobalErrors().forEach(error ->
+                fieldErrors.putIfAbsent(error.getObjectName(), error.getDefaultMessage()));
+        return buildError(HttpStatus.BAD_REQUEST, "Request validation failed", fieldErrors);
+    }
+
+    private ResponseEntity<ApiError> buildError(
+            HttpStatus status, String message, Map<String, String> fieldErrors) {
+        ApiError response = new ApiError(
+                LocalDateTime.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                fieldErrors
+        );
+        return ResponseEntity.status(status).body(response);
+    }
+}
