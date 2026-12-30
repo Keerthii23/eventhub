@@ -954,7 +954,7 @@ function App() {
             )}
             {organizerEventsLoading && <div className="booking-history-state">Loading your events…</div>}
             {!organizerEventsLoading && organizerEvents.length === 0 && <div className="booking-history-state"><strong>No events yet</strong><span>Create your first draft event to get started.</span></div>}
-            {!organizerEventsLoading && organizerEvents.length > 0 && filteredOrganizerEvents.length === 0 && <div className="booking-history-state"><strong>No {organizerStatusFilter.toLowerCase()} events</strong><span>Choose another status filter to see more of your events.</span></div>}
+            {!organizerEventsLoading && organizerEvents.length === 0 && (organizerSearch || organizerStatusFilter !== 'ALL') && <div className="booking-history-state"><strong>No matching events</strong><span>Try a different title, venue, or status filter.</span></div>}
             {!organizerEventsLoading && filteredOrganizerEvents.length > 0 && (
               <div className="organizer-event-list">
                 {filteredOrganizerEvents.map((event) => (
@@ -1015,7 +1015,15 @@ function App() {
                       </div>
                     )}
                   </article>
-                ))}              </div>
+                ))}
+              </div>
+            )}
+            {!organizerEventsLoading && organizerEventsTotalPages > 1 && (
+              <nav className="organizer-event-pagination" aria-label="Organizer event pages">
+                <button type="button" disabled={organizerEventsPage === 0} onClick={() => setOrganizerEventsPage((current) => Math.max(0, current - 1))}>Previous</button>
+                <span>Page {organizerEventsPage + 1} of {organizerEventsTotalPages}</span>
+                <button type="button" disabled={organizerEventsPage + 1 >= organizerEventsTotalPages} onClick={() => setOrganizerEventsPage((current) => current + 1)}>Next</button>
+              </nav>
             )}
           </section>
         </div>
