@@ -180,7 +180,7 @@ class EventServiceTests {
     void returnsOnlyPublishedEventsForDiscovery() {
         ownedEvent.setStatus(EventStatus.PUBLISHED);
         when(eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, null, null, null, null, PageRequest.of(0, 10)))
+                EventStatus.PUBLISHED, null, null, null, null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of(ownedEvent)));
         var result = eventService.getPublishedEvents(null, PageRequest.of(0, 10));
         assertThat(result.getContent()).hasSize(1);
