@@ -26,14 +26,14 @@ class BookingControllerTests {
         UserDetails attendee = mock(UserDetails.class);
         when(attendee.getUsername()).thenReturn("attendee@example.com");
         var pageable = PageRequest.of(0, 10);
-        when(bookingService.searchMyBookings("attendee@example.com", BookingStatus.CONFIRMED, "summit", pageable))
+        when(bookingService.searchMyBookings("attendee@example.com", BookingStatus.CONFIRMED, "summit", null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
         BookingController controller = new BookingController(bookingService);
 
-        var response = controller.getMyBookings(attendee, BookingStatus.CONFIRMED, "summit", pageable);
+        var response = controller.getMyBookings(attendee, BookingStatus.CONFIRMED, "summit", null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(bookingService).searchMyBookings("attendee@example.com", BookingStatus.CONFIRMED, "summit", pageable);
+        verify(bookingService).searchMyBookings("attendee@example.com", BookingStatus.CONFIRMED, "summit", null, null, pageable);
     }
 
     @Test

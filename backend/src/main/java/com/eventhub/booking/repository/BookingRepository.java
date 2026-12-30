@@ -85,6 +85,36 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             Pageable pageable);
 
     @Query("""
+            select booking
+            from Booking booking
+            join booking.account account
+            where lower(account.email) = lower(:email)
+              and (:status is null or booking.status = :status)
+              and (:fromInclusive is null or booking.bookedAt >= :fromInclusive)
+              and (:toExclusive is null or booking.bookedAt < :toExclusive)
+            """)
+    Page<Booking> findAttendeeBookingsByDateRange(
+            @Param("email") String email,
+            @Param("status") BookingStatus status,
+            @Param("fromInclusive") java.time.LocalDateTime fromInclusive,
+            @Param("toExclusive") java.time.LocalDateTime toExclusive,
+            Pageable pageable);
+
+    @Query("""
+            select booking from Booking booking join booking.account account
+            where lower(account.email) = lower(:email)
+              and (:status is null or booking.status = :status)
+              and (:search is null or lower(booking.bookingReference) like lower(concat('%', :search, '%'))
+                   or lower(booking.event.title) like lower(concat('%', :search, '%')))
+              and (:fromInclusive is null or booking.bookedAt >= :fromInclusive)
+              and (:toExclusive is null or booking.bookedAt < :toExclusive)
+            """)
+    Page<Booking> searchAttendeeBookingsByDateRange(
+            @Param("email") String email, @Param("status") BookingStatus status,
+            @Param("search") String search, @Param("fromInclusive") java.time.LocalDateTime fromInclusive,
+            @Param("toExclusive") java.time.LocalDateTime toExclusive, Pageable pageable);
+
+    @Query("""
             select new com.eventhub.booking.dto.AttendeeBookingExportRow(
                 booking.bookingReference,
                 booking.event.title,
