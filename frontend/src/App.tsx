@@ -156,6 +156,10 @@ function App() {
   const [organizerEvents, setOrganizerEvents] = useState<EventItem[]>([]);
   const [organizerDashboardSummary, setOrganizerDashboardSummary] = useState<OrganizerDashboardSummary | null>(null);
   const [organizerStatusFilter, setOrganizerStatusFilter] = useState<'ALL' | EventItem['status']>('ALL');
+  const [organizerSearchInput, setOrganizerSearchInput] = useState('');
+  const [organizerSearch, setOrganizerSearch] = useState('');
+  const [organizerEventsPage, setOrganizerEventsPage] = useState(0);
+  const [organizerEventsTotalPages, setOrganizerEventsTotalPages] = useState(0);
   const [organizerEventsLoading, setOrganizerEventsLoading] = useState(false);
   const [organizerEventsError, setOrganizerEventsError] = useState('');
   const [organizerReloadKey, setOrganizerReloadKey] = useState(0);
@@ -190,9 +194,7 @@ function App() {
     cancelled: organizerEvents.filter((event) => event.status === 'CANCELLED').length,
     capacity: organizerEvents.reduce((total, event) => total + event.capacity, 0),
   };
-  const filteredOrganizerEvents = organizerStatusFilter === 'ALL'
-    ? organizerEvents
-    : organizerEvents.filter((event) => event.status === organizerStatusFilter);
+  const filteredOrganizerEvents = organizerEvents;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -239,11 +241,20 @@ function App() {
       setOrganizerEventsLoading(true);
       setOrganizerEventsError('');
       try {
-        const response = await fetch('/api/v1/events/mine?page=0&size=50&sort=startAt,desc', { signal: controller.signal, headers: { Accept: 'application/json', Authorization: authorization } });
+        const params = new URLSearchParams({
+          page: String(organizerEventsPage),
+          size: '20',
+          sort: 'startAt,desc',
+        });
+        if (organizerStatusFilter !== 'ALL') params.set('status', organizerStatusFilter);
+        if (organizerSearch) params.set('search', organizerSearch);
+        const response = await fetch('/api/v1/events/mine?' + params.toString(), { signal: controller.signal, headers: { Accept: 'application/json', Authorization: authorization } });
         const result = await response.json().catch(() => null) as EventPage & ApiError | null;
         if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
         if (!response.ok) throw new Error(result?.message || 'We could not load your events.');
         setOrganizerEvents(result?.content ?? []);
+        setOrganizerEventsPage(result?.number ?? organizerEventsPage);
+        setOrganizerEventsTotalPages(result?.totalPages ?? 0);
         const summaryResponse = await fetch('/api/v1/organizer/dashboard', {
           signal: controller.signal,
           headers: { Accept: 'application/json', Authorization: authorization },
@@ -260,7 +271,7 @@ function App() {
     }
     void loadOrganizerEvents();
     return () => controller.abort();
-  }, [showOrganizerDashboard, account, authorization, organizerReloadKey]);
+  }, [showOrganizerDashboard, account, authorization, organizerReloadKey, organizerEventsPage, organizerStatusFilter, organizerSearch]);
   useEffect(() => {
     if (!showBookingHistory || !account || !authorization) return;
     const controller = new AbortController();
