@@ -24,6 +24,20 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     List<Event> findByStatusAndStartAtAfterOrderByStartAtAsc(
             EventStatus status, LocalDateTime referenceTime);
 
+    @Query("""
+            select event from Event event
+            where event.status = :status
+              and (
+                    :search is null
+                    or lower(event.title) like lower(concat('%', :search, '%'))
+                    or lower(event.venue) like lower(concat('%', :search, '%'))
+              )
+            """)
+    Page<Event> searchByStatusAndTitleOrVenue(
+            @Param("status") EventStatus status,
+            @Param("search") String search,
+            Pageable pageable);
+
     Page<Event> findByStatusAndTitleContainingIgnoreCase(
             EventStatus status, String title, Pageable pageable);
 

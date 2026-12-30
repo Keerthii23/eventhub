@@ -50,10 +50,9 @@ public class EventServiceImpl implements EventService {
     @Override
     @Transactional(readOnly = true)
     public Page<EventResponse> getPublishedEvents(String search, Pageable pageable) {
-        Page<Event> events = StringUtils.hasText(search)
-                ? eventRepository.findByStatusAndTitleContainingIgnoreCase(
-                        EventStatus.PUBLISHED, search.trim(), pageable)
-                : eventRepository.findByStatus(EventStatus.PUBLISHED, pageable);
+        String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
+        Page<Event> events = eventRepository.searchByStatusAndTitleOrVenue(
+                EventStatus.PUBLISHED, normalizedSearch, pageable);
         return events.map(eventMapper::toResponse);
     }
 
