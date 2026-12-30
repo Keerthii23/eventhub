@@ -156,6 +156,7 @@ function App() {
   const [organizerAttendeeBookings, setOrganizerAttendeeBookings] = useState<BookingRecord[]>([]);
   const [organizerAttendeesLoading, setOrganizerAttendeesLoading] = useState(false);
   const [organizerAttendeesError, setOrganizerAttendeesError] = useState('');
+  const [organizerExportingEventId, setOrganizerExportingEventId] = useState<number | null>(null);
   const [checkingInTicketCode, setCheckingInTicketCode] = useState<string | null>(null);
   const [organizerAnalytics, setOrganizerAnalytics] = useState<Record<number, OrganizerEventAnalytics>>({});
   const [organizerAnalyticsLoadingId, setOrganizerAnalyticsLoadingId] = useState<number | null>(null);
@@ -478,6 +479,35 @@ function App() {
       setOrganizerAttendeesError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
       setOrganizerAttendeeBookings([]);
     } finally { setOrganizerAttendeesLoading(false); }
+  }
+
+  async function handleOrganizerAttendeeExport(eventId: number) {
+    if (!authorization) return;
+    setOrganizerExportingEventId(eventId);
+    setOrganizerAttendeesError('');
+    try {
+      const response = await fetch('/api/v1/organizer/events/' + eventId + '/bookings/export', {
+        headers: { Accept: 'text/csv', Authorization: authorization },
+      });
+      if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+      if (!response.ok) {
+        const result = await response.json().catch(() => null) as ApiError | null;
+        throw new Error(result?.message || 'We could not export attendee bookings.');
+      }
+      const csv = await response.blob();
+      const downloadUrl = URL.createObjectURL(csv);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = 'event-' + eventId + '-attendees.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    } catch (requestError) {
+      setOrganizerAttendeesError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+    } finally {
+      setOrganizerExportingEventId(null);
+    }
   }
 
   async function handleOrganizerCheckIn(ticketCode: string) {
@@ -831,6 +861,7 @@ function App() {
                     )}
                     <div className="organizer-event-actions">
                       <button type="button" onClick={() => void loadOrganizerAttendees(event.id)} disabled={organizerAttendeesLoading && selectedAttendeeEventId === event.id}>View attendees</button>
+                      <button type="button" onClick={() => void handleOrganizerAttendeeExport(event.id)} disabled={organizerExportingEventId !== null}>{organizerExportingEventId === event.id ? 'Preparing CSV…' : 'Export attendees CSV'}</button>
                       <button type="button" onClick={() => void loadOrganizerAnalytics(event.id)} disabled={organizerAnalyticsLoadingId === event.id}>{organizerAnalyticsLoadingId === event.id ? 'Loading insights…' : 'View insights'}</button>
                       {event.status === 'DRAFT' && <button type="button" disabled={organizerActionId !== null || organizerSaving} onClick={() => openOrganizerEventEditor(event)}>Edit draft</button>}
                       {event.status === 'DRAFT' && <button type="button" disabled={organizerActionId !== null || organizerSaving} onClick={() => void handleOrganizerLifecycle(event.id, 'publish')}>{organizerActionId === event.id ? 'Updating…' : 'Publish event'}</button>}

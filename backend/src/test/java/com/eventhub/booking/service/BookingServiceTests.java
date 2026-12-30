@@ -8,6 +8,7 @@ import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.dto.CreateBookingRequest;
+import com.eventhub.booking.dto.OrganizerAttendeeExportRow;
 import com.eventhub.booking.exception.BookingNotFoundException;
 import com.eventhub.booking.exception.BookingStateConflictException;
 import com.eventhub.booking.exception.EventCapacityExceededException;
@@ -229,6 +230,37 @@ class BookingServiceTests {
         assertThat(response.getContent()).hasSize(1);
         assertThat(response.getContent().getFirst().attendeeEmail()).isEqualTo(ATTENDEE_EMAIL);
         verify(bookingRepository).findAllByEventIdAndOrganizerEmail(7L, "host@example.com", pageable);
+    }
+
+    @Test
+    void exportsAttendeeRowsOnlyForTheOrganizerWhoOwnsTheEvent() {
+        PageRequest pageable = PageRequest.of(0, 500);
+        OrganizerAttendeeExportRow row = new OrganizerAttendeeExportRow(
+                "booking-ref", "Event Attendee", ATTENDEE_EMAIL, 2,
+                BookingStatus.CONFIRMED, LocalDateTime.now());
+        when(bookingRepository.findAttendeeExportRowsByEventIdAndOrganizerEmail(
+                7L, "host@example.com", pageable))
+                .thenReturn(new PageImpl<>(List.of(row), pageable, 1));
+
+        var response = bookingService.exportEventAttendees(7L, "host@example.com", pageable);
+
+        assertThat(response.getContent()).containsExactly(row);
+        verify(bookingRepository).findAttendeeExportRowsByEventIdAndOrganizerEmail(
+                7L, "host@example.com", pageable);
+    }
+
+    @Test
+    void returnsNoExportRowsWhenOrganizerDoesNotOwnTheEvent() {
+        PageRequest pageable = PageRequest.of(0, 500);
+        when(bookingRepository.findAttendeeExportRowsByEventIdAndOrganizerEmail(
+                7L, "other-host@example.com", pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        var response = bookingService.exportEventAttendees(7L, "other-host@example.com", pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(bookingRepository).findAttendeeExportRowsByEventIdAndOrganizerEmail(
+                7L, "other-host@example.com", pageable);
     }
 
     @Test

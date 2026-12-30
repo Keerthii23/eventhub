@@ -9,6 +9,7 @@ import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.dto.CreateBookingRequest;
+import com.eventhub.booking.dto.OrganizerAttendeeExportRow;
 import com.eventhub.booking.dto.TicketResponse;
 import com.eventhub.booking.exception.BookingNotFoundException;
 import com.eventhub.booking.exception.BookingStateConflictException;
@@ -92,6 +93,14 @@ public class BookingServiceImpl implements BookingService {
     public Page<BookingResponse> getEventBookings(Long eventId, String organizerEmail, Pageable pageable) {
         return bookingRepository.findAllByEventIdAndOrganizerEmail(eventId, organizerEmail, pageable)
                 .map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrganizerAttendeeExportRow> exportEventAttendees(
+            Long eventId, String organizerEmail, Pageable pageable) {
+        return bookingRepository.findAttendeeExportRowsByEventIdAndOrganizerEmail(
+                eventId, organizerEmail, pageable);
     }
 
     @Override
