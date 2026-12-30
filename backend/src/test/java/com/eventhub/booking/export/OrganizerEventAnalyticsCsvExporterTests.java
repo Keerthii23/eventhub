@@ -23,6 +23,7 @@ class OrganizerEventAnalyticsCsvExporterTests {
         assertThat(csv).contains(
                 "\"42\",\"Community Summit\",\"PUBLISHED\",\"200\",\"45\",\"3\",\"120\",\"70\",\"50\",\"80\",\"41.67\"");
         assertThat(csv.lines()).hasSize(2);
+        assertThat(csv).contains("cancellation_rate_percentage");
     }
 
     @Test
