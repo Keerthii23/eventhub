@@ -185,4 +185,37 @@ class TicketServiceTests {
                 42L, ORGANIZER_EMAIL, TicketStatus.USED, pageable);
     }
 
+
+    @Test
+    void rejectsCheckInForVoidedTicket() {
+        activeTicket.voidTicket();
+        when(ticketRepository.findByTicketCodeAndOrganizerEmailForUpdate("voided-code", ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(activeTicket));
+
+        assertThatThrownBy(() -> ticketService.checkIn("voided-code", ORGANIZER_EMAIL))
+                .isInstanceOf(TicketStateConflictException.class)
+                .hasMessageContaining("VOID");
+        assertThat(activeTicket.getStatus()).isEqualTo(TicketStatus.VOID);
+        assertThat(activeTicket.getCheckedInAt()).isNull();
+    }
+
+    @Test
+    void rejectsVoidingTicketAfterItHasBeenCheckedIn() {
+        activeTicket.markUsed();
+
+        assertThatThrownBy(activeTicket::voidTicket)
+                .isInstanceOf(TicketStateConflictException.class);
+        assertThat(activeTicket.getStatus()).isEqualTo(TicketStatus.USED);
+        assertThat(activeTicket.getCheckedInAt()).isNotNull();
+    }
+
+    @Test
+    void rejectsRepeatedTicketVoiding() {
+        activeTicket.voidTicket();
+
+        assertThatThrownBy(activeTicket::voidTicket)
+                .isInstanceOf(TicketStateConflictException.class);
+        assertThat(activeTicket.getStatus()).isEqualTo(TicketStatus.VOID);
+    }
+
 }
