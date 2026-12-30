@@ -6,6 +6,7 @@ import com.eventhub.booking.dto.AttendeeBookingExportRow;
 import com.eventhub.booking.export.AttendeeBookingCsvExporter;
 import com.eventhub.booking.dto.CreateBookingRequest;
 import com.eventhub.booking.service.BookingService;
+import com.eventhub.booking.support.BookingDateRangeValidator;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -70,6 +71,7 @@ public class BookingController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @PageableDefault(size = 10, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
+        BookingDateRangeValidator.validate(fromDate, toDate);
         return bookingService.searchMyBookings(attendee.getUsername(), status, search, fromDate, toDate, pageable);
     }
 
