@@ -10,33 +10,25 @@ import com.eventhub.booking.service.TicketService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Serializes check-in attempts so a ticket can only be consumed once. */
 @Service
 @Transactional
 public class TicketServiceImpl implements TicketService {
-
     private final TicketRepository ticketRepository;
-
     public TicketServiceImpl(TicketRepository ticketRepository) {
         this.ticketRepository = ticketRepository;
     }
-
     @Override
-    public TicketResponse checkIn(String ticketCode) {
+    public TicketResponse checkIn(String ticketCode, String organizerEmail) {
         String normalizedCode = ticketCode.trim();
-        Ticket ticket = ticketRepository.findByTicketCodeForUpdate(normalizedCode)
+        Ticket ticket = ticketRepository.findByTicketCodeAndOrganizerEmailForUpdate(
+                        normalizedCode, organizerEmail)
                 .orElseThrow(() -> new TicketNotFoundException(normalizedCode));
-
         if (ticket.getStatus() != TicketStatus.ACTIVE) {
             throw new TicketStateConflictException(
                     "Ticket cannot be checked in because its status is " + ticket.getStatus());
         }
-
         ticket.markUsed();
-        return new TicketResponse(
-                ticket.getTicketCode(),
-                ticket.getStatus(),
-                ticket.getIssuedAt(),
-                ticket.getCheckedInAt());
+        return new TicketResponse(ticket.getTicketCode(), ticket.getStatus(),
+                ticket.getIssuedAt(), ticket.getCheckedInAt());
     }
 }
