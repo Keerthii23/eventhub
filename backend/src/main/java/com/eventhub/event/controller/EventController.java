@@ -87,6 +87,7 @@ public class EventController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        EventDateRangeValidator.validate(fromDate, toDate);
         StreamingResponseBody stream = output -> {
             try (BufferedWriter writer = new BufferedWriter(
                     new OutputStreamWriter(output, StandardCharsets.UTF_8))) {
@@ -124,6 +125,7 @@ public class EventController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @PageableDefault(size = 100, sort = "startAt") Pageable pageable) {
+        EventDateRangeValidator.validate(fromDate, toDate);
         Page<EventResponse> events = eventService.searchOrganizerEvents(
                 organizer.getUsername(), status, search, fromDate, toDate, pageable);
         return ResponseEntity.ok()
