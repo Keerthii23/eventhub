@@ -53,6 +53,19 @@ type EventPage = {
   last: boolean;
 };
 
+type OrganizerEventAnalytics = {
+  eventId: number;
+  eventTitle: string;
+  eventStatus: EventItem['status'];
+  capacity: number;
+  confirmedBookings: number;
+  cancelledBookings: number;
+  registeredAttendees: number;
+  activeTickets: number;
+  checkedInTickets: number;
+  remainingCapacity: number;
+};
+
 type ApiError = { message?: string };
 
 const dateFormatter = new Intl.DateTimeFormat('en', {
@@ -135,6 +148,9 @@ function App() {
   const [organizerAttendeesLoading, setOrganizerAttendeesLoading] = useState(false);
   const [organizerAttendeesError, setOrganizerAttendeesError] = useState('');
   const [checkingInTicketCode, setCheckingInTicketCode] = useState<string | null>(null);
+  const [organizerAnalytics, setOrganizerAnalytics] = useState<Record<number, OrganizerEventAnalytics>>({});
+  const [organizerAnalyticsLoadingId, setOrganizerAnalyticsLoadingId] = useState<number | null>(null);
+  const [organizerAnalyticsError, setOrganizerAnalyticsError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -388,6 +404,20 @@ function App() {
     } catch (requestError) {
       setOrganizerEventsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
     } finally { setOrganizerActionId(null); }
+  }
+  async function loadOrganizerAnalytics(eventId: number) {
+    if (!authorization) return;
+    setOrganizerAnalyticsLoadingId(eventId);
+    setOrganizerAnalyticsError('');
+    try {
+      const response = await fetch('/api/v1/organizer/events/' + eventId + '/analytics', { headers: { Accept: 'application/json', Authorization: authorization } });
+      const result = await response.json().catch(() => null) as OrganizerEventAnalytics & ApiError | null;
+      if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+      if (!response.ok) throw new Error(result?.message || 'We could not load event analytics.');
+      setOrganizerAnalytics((current) => ({ ...current, [eventId]: result as OrganizerEventAnalytics }));
+    } catch (requestError) {
+      setOrganizerAnalyticsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+    } finally { setOrganizerAnalyticsLoadingId(null); }
   }
   async function loadOrganizerAttendees(eventId: number) {
     if (!authorization) return;
@@ -721,8 +751,23 @@ function App() {
                       <span className={'booking-status booking-status-' + event.status.toLowerCase()}>{event.status}</span>
                     </div>
                     <div className="organizer-event-meta"><span>{event.capacity} attendee places</span><span>Event #{event.id}</span></div>
+                    {organizerAnalyticsError && <p className="booking-error" role="alert">{organizerAnalyticsError}</p>}
+                    {organizerAnalytics[event.id] && (
+                      <div className="organizer-analytics-grid" aria-label={'Analytics for ' + event.title}>
+                        <div><strong>{organizerAnalytics[event.id].registeredAttendees}</strong><span>Registered</span></div>
+                        <div><strong>{organizerAnalytics[event.id].confirmedBookings}</strong><span>Confirmed bookings</span></div>
+                        <div><strong>{organizerAnalytics[event.id].checkedInTickets}</strong><span>Checked in</span></div>
+                        <div><strong>{organizerAnalytics[event.id].activeTickets}</strong><span>Awaiting check-in</span></div>
+                        <div><strong>{organizerAnalytics[event.id].remainingCapacity}</strong><span>Places remaining</span></div>
+                        <div><strong>{organizerAnalytics[event.id].cancelledBookings}</strong><span>Cancelled bookings</span></div>
+                        <div className="organizer-capacity-track" aria-label={organizerAnalytics[event.id].registeredAttendees + ' of ' + organizerAnalytics[event.id].capacity + ' places registered'}>
+                          <span style={{ width: (organizerAnalytics[event.id].capacity > 0 ? Math.min(100, organizerAnalytics[event.id].registeredAttendees / organizerAnalytics[event.id].capacity * 100) : 0) + '%' }} />
+                        </div>
+                      </div>
+                    )}
                     <div className="organizer-event-actions">
                       <button type="button" onClick={() => void loadOrganizerAttendees(event.id)} disabled={organizerAttendeesLoading && selectedAttendeeEventId === event.id}>View attendees</button>
+                      <button type="button" onClick={() => void loadOrganizerAnalytics(event.id)} disabled={organizerAnalyticsLoadingId === event.id}>{organizerAnalyticsLoadingId === event.id ? 'Loading insights…' : 'View insights'}</button>
                       {event.status === 'DRAFT' && <button type="button" disabled={organizerActionId !== null} onClick={() => void handleOrganizerLifecycle(event.id, 'publish')}>{organizerActionId === event.id ? 'Updating…' : 'Publish event'}</button>}
                       {event.status === 'PUBLISHED' && <button type="button" disabled={organizerActionId !== null} onClick={() => void handleOrganizerLifecycle(event.id, 'cancel')}>{organizerActionId === event.id ? 'Updating…' : 'Cancel event'}</button>}
                     </div>
