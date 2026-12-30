@@ -37,4 +37,12 @@ class BookingPageablePolicyTest {
         assertEquals(0, result.getPageNumber());
         assertEquals(BookingPageablePolicy.MAX_PAGE_SIZE, result.getPageSize());
     }
+    @Test
+    void suppliesSafeDefaultForNullPageable() {
+        var result = BookingPageablePolicy.limit(null);
+
+        assertEquals(0, result.getPageNumber());
+        assertEquals(BookingPageablePolicy.MAX_PAGE_SIZE, result.getPageSize());
+    }
+
 }

@@ -34,4 +34,12 @@ class EventPageablePolicyTest {
         assertEquals(0, result.getPageNumber());
         assertEquals(EventPageablePolicy.MAX_PAGE_SIZE, result.getPageSize());
     }
+    @Test
+    void suppliesSafeDefaultForNullPageable() {
+        var result = EventPageablePolicy.limit(null);
+
+        assertEquals(0, result.getPageNumber());
+        assertEquals(EventPageablePolicy.MAX_PAGE_SIZE, result.getPageSize());
+    }
+
 }
