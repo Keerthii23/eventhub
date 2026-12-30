@@ -50,6 +50,13 @@ public class TicketServiceImpl implements TicketService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<TicketResponse> getBookingTicketsPage(
+            Long bookingId, String attendeeEmail, TicketStatus status, Pageable pageable) {
+        return ticketRepository.findWalletPage(bookingId, attendeeEmail, status, pageable);
+    }
+
+    @Override
     public TicketResponse checkIn(String ticketCode, String organizerEmail) {
         String normalizedCode = ticketCode.trim();
         Ticket ticket = ticketRepository.findByTicketCodeAndOrganizerEmailForUpdate(
