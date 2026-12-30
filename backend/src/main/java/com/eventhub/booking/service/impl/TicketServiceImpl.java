@@ -3,6 +3,7 @@ package com.eventhub.booking.service.impl;
 import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
+import com.eventhub.booking.dto.OrganizerTicketCheckInRow;
 import com.eventhub.booking.dto.OrganizerTicketExportRow;
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
 import com.eventhub.booking.dto.TicketCheckInBatchResult;
@@ -55,6 +56,14 @@ public class TicketServiceImpl implements TicketService {
         ticket.markUsed();
         return new TicketResponse(ticket.getTicketCode(), ticket.getStatus(),
                 ticket.getIssuedAt(), ticket.getCheckedInAt());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrganizerTicketCheckInRow> getEventCheckInHistory(
+            Long eventId, String organizerEmail, Pageable pageable) {
+        return ticketRepository.findCheckInHistoryByEventIdAndOrganizerEmail(
+                eventId, organizerEmail, pageable);
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.eventhub.event.service;
 
 import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.EventResponse;
+import com.eventhub.event.dto.EventAvailabilityResponse;
 import com.eventhub.event.dto.OrganizerEventCapacitySummary;
 import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.domain.EventStatus;
@@ -15,6 +16,7 @@ public interface EventService {
     EventResponse createEvent(CreateEventRequest request, String organizerEmail);
     EventResponse updateEvent(Long eventId, UpdateEventRequest request, String organizerEmail);
     EventResponse getEvent(Long eventId);
+    EventAvailabilityResponse getEventAvailability(Long eventId);
     Page<EventResponse> getPublishedEvents(String search, Pageable pageable);
     Page<EventResponse> getUpcomingEvents(LocalDateTime referenceTime, Pageable pageable);
     Page<EventResponse> getPublishedEvents(String search, LocalDate fromDate, LocalDate toDate, Pageable pageable);

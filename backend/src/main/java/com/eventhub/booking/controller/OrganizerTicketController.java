@@ -1,6 +1,7 @@
 package com.eventhub.booking.controller;
 
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
+import com.eventhub.booking.dto.OrganizerTicketCheckInRow;
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
 import com.eventhub.booking.dto.OrganizerTicketExportRow;
 import com.eventhub.booking.dto.BatchTicketCheckInRequest;
@@ -17,6 +18,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,6 +39,16 @@ public class OrganizerTicketController {
 
     public OrganizerTicketController(TicketService ticketService) {
         this.ticketService = ticketService;
+    }
+
+    @GetMapping("/check-ins")
+    public Page<OrganizerTicketCheckInRow> getCheckInHistory(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal UserDetails organizer,
+            @PageableDefault(size = 25, sort = "checkedInAt", direction = Sort.Direction.DESC)
+            Pageable pageable) {
+        return ticketService.getEventCheckInHistory(
+                eventId, organizer.getUsername(), pageable);
     }
 
     @GetMapping("/check-in-summary")

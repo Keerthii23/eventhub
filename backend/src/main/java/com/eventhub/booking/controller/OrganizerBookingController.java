@@ -43,9 +43,10 @@ public class OrganizerBookingController {
             @PathVariable Long eventId,
             @AuthenticationPrincipal UserDetails organizer,
             @RequestParam(required = false) BookingStatus status,
+            @RequestParam(required = false) String search,
             @PageableDefault(size = 20, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return bookingService.getEventBookings(eventId, organizer.getUsername(), status, pageable);
+        return bookingService.searchEventBookings(eventId, organizer.getUsername(), status, search, pageable);
     }
 
     @GetMapping(value = "/export", produces = "text/csv")

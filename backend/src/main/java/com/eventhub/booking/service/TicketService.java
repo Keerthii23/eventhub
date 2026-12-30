@@ -1,6 +1,7 @@
 package com.eventhub.booking.service;
 
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
+import com.eventhub.booking.dto.OrganizerTicketCheckInRow;
 import com.eventhub.booking.dto.OrganizerTicketExportRow;
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
 import com.eventhub.booking.dto.TicketCheckInBatchResult;
@@ -16,6 +17,8 @@ public interface TicketService {
     TicketResponse checkIn(String ticketCode, String organizerEmail);
 
     List<TicketResponse> getBookingTickets(Long bookingId, String attendeeEmail);
+
+    Page<OrganizerTicketCheckInRow> getEventCheckInHistory(Long eventId, String organizerEmail, Pageable pageable);
 
     OrganizerTicketCheckInSummary getEventCheckInSummary(Long eventId, String organizerEmail);
 
