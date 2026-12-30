@@ -5,6 +5,7 @@ import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
 import com.eventhub.booking.dto.OrganizerTicketExportRow;
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
+import com.eventhub.booking.dto.TicketCheckInBatchResult;
 import com.eventhub.booking.dto.TicketResponse;
 import com.eventhub.booking.exception.TicketNotFoundException;
 import com.eventhub.booking.exception.TicketStateConflictException;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Collection;
+import java.util.ArrayList;
 
 @Service
 @Transactional
@@ -82,5 +85,35 @@ public class TicketServiceImpl implements TicketService {
                 ticket.getStatus(),
                 ticket.getIssuedAt(),
                 ticket.getCheckedInAt());
+    }
+    @Override
+    public TicketCheckInBatchResult checkInBatch(
+            Long eventId, Collection<String> ticketCodes, String organizerEmail) {
+        List<TicketCheckInBatchResult.TicketCheckInBatchItem> results = new ArrayList<>();
+        int successful = 0;
+        for (String rawCode : ticketCodes) {
+            String code = rawCode.trim();
+            try {
+                Ticket ticket = ticketRepository.findByEventIdAndTicketCodeAndOrganizerEmailForUpdate(
+                                eventId, code, organizerEmail)
+                        .orElseThrow(() -> new TicketNotFoundException(code));
+                if (ticket.getStatus() != TicketStatus.ACTIVE) {
+                    throw new TicketStateConflictException(
+                            "Ticket cannot be checked in because its status is " + ticket.getStatus());
+                }
+                ticket.markUsed();
+                results.add(new TicketCheckInBatchResult.TicketCheckInBatchItem(
+                        code, true, TicketStatus.USED.name(), "Ticket checked in successfully"));
+                successful++;
+            } catch (TicketNotFoundException exception) {
+                results.add(new TicketCheckInBatchResult.TicketCheckInBatchItem(
+                        code, false, "NOT_FOUND", "Ticket was not found for this event and organizer"));
+            } catch (TicketStateConflictException exception) {
+                results.add(new TicketCheckInBatchResult.TicketCheckInBatchItem(
+                        code, false, "CONFLICT", exception.getMessage()));
+            }
+        }
+        return new TicketCheckInBatchResult(ticketCodes.size(), successful,
+                ticketCodes.size() - successful, List.copyOf(results));
     }
 }

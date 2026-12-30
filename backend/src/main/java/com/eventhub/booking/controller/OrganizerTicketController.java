@@ -2,6 +2,11 @@ package com.eventhub.booking.controller;
 
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
+import com.eventhub.booking.dto.BatchTicketCheckInRequest;
+import com.eventhub.booking.dto.TicketCheckInBatchResult;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.eventhub.booking.export.OrganizerTicketCsvExporter;
 import com.eventhub.booking.service.TicketService;
 import org.springframework.http.ContentDisposition;
@@ -33,6 +38,14 @@ public class OrganizerTicketController {
             @PathVariable Long eventId,
             @AuthenticationPrincipal UserDetails organizer) {
         return ticketService.getEventCheckInSummary(eventId, organizer.getUsername());
+    }
+
+    @PostMapping("/check-in/batch")
+    public TicketCheckInBatchResult checkInBatch(
+            @PathVariable Long eventId,
+            @Valid @RequestBody BatchTicketCheckInRequest request,
+            @AuthenticationPrincipal UserDetails organizer) {
+        return ticketService.checkInBatch(eventId, request.ticketCodes(), organizer.getUsername());
     }
 
     @GetMapping("/lookup/{ticketCode}")
