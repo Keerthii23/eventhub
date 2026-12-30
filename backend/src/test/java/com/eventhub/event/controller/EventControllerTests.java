@@ -29,10 +29,10 @@ class EventControllerTests {
         when(eventService.getPublishedEvents("java", null, null, null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of()));
 
-        var response = controller.discoverEvents("java", null, null, null, null, pageable);
+        var response = controller.discoverEvents("java", null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(eventService).getPublishedEvents("java", null, null, null, null, pageable);
+        verify(eventService).getPublishedEvents("java", null, null, pageable);
     }
 
     @Test
@@ -43,10 +43,10 @@ class EventControllerTests {
         when(eventService.getPublishedEvents("java", from, to, null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of()));
 
-        var response = controller.discoverEvents("java", from, to, null, null, pageable);
+        var response = controller.discoverEvents("java", from, to, pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(eventService).getPublishedEvents("java", from, to, null, null, pageable);
+        verify(eventService).getPublishedEvents("java", from, to, pageable);
     }
 
     @Test

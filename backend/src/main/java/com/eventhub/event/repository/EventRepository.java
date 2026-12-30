@@ -98,7 +98,8 @@ public interface EventRepository extends JpaRepository<Event, Long> {
               and (:search is null
                    or lower(event.title) like lower(concat('%', :search, '%'))
                    or lower(event.venue) like lower(concat('%', :search, '%'))
-                   or lower(coalesce(organizer.fullName, '')) like lower(concat('%', :search, '%')))
+                   or lower(coalesce(organizer.fullName, '')) like lower(concat('%', :search, '%'))
+                   or lower(coalesce(event.description, '')) like lower(concat('%', :search, '%')))
               and (:fromInclusive is null or event.startAt >= :fromInclusive)
               and (:toExclusive is null or event.startAt < :toExclusive)
               and (:minCapacity is null or event.capacity >= :minCapacity)

@@ -195,7 +195,7 @@ class EventServiceTests {
         assertThat(eventService.getPublishedEvents(" Vijayawada ", PageRequest.of(0, 10))
                 .getContent()).hasSize(1);
         when(eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, null, null, null, null, null, PageRequest.of(0, 10)))
+                EventStatus.PUBLISHED, null, null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of()));
         assertThat(eventService.getPublishedEvents("  ", PageRequest.of(0, 10)).getContent()).isEmpty();
     }
@@ -215,7 +215,7 @@ class EventServiceTests {
         assertThat(result.getContent()).hasSize(1);
         verify(eventRepository).searchPublishedEventsByDateRange(
                 EventStatus.PUBLISHED, "meetup",
-                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), null, null, pageable);
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), pageable);
     }
 
     @Test
@@ -314,6 +314,57 @@ class EventServiceTests {
                 .isInstanceOf(EventNotFoundException.class);
         verify(bookingRepository, never()).sumQuantityByEventAndStatuses(
                 org.mockito.ArgumentMatchers.eq(999L), any());
+    }
+
+    @Test
+    void duplicatesOwnedEventAsANewDraftWithoutCopyingItsIdentity() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(eventRepository.save(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = eventService.duplicateEvent(7L, ORGANIZER_EMAIL);
+
+        assertThat(response.title()).isEqualTo("Tech Conference (Copy)");
+        assertThat(response.description()).isEqualTo("Community session");
+        assertThat(response.venue()).isEqualTo("Vijayawada");
+        assertThat(response.capacity()).isEqualTo(250);
+        assertThat(response.status()).isEqualTo(EventStatus.DRAFT);
+        verify(eventRepository).save(org.mockito.ArgumentMatchers.argThat(copy ->
+                copy != ownedEvent && copy.getOrganizer() == organizer
+                        && copy.getStatus() == EventStatus.DRAFT));
+    }
+
+    @Test
+    void cannotDuplicateAnotherOrganizersEvent() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(99L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> eventService.duplicateEvent(99L, ORGANIZER_EMAIL))
+                .isInstanceOf(EventNotFoundException.class);
+
+        verify(eventRepository, never()).save(any(Event.class));
+    }
+    @Test
+    void deletesAnUnbookedDraftOwnedByTheOrganizer() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(bookingRepository.existsByEvent_Id(7L)).thenReturn(false);
+
+        eventService.deleteDraftEvent(7L, ORGANIZER_EMAIL);
+
+        verify(eventRepository).delete(ownedEvent);
+    }
+
+    @Test
+    void refusesToDeleteDraftEventsThatAlreadyHaveBookings() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(bookingRepository.existsByEvent_Id(7L)).thenReturn(true);
+
+        assertThatThrownBy(() -> eventService.deleteDraftEvent(7L, ORGANIZER_EMAIL))
+                .isInstanceOf(com.eventhub.event.exception.EventStateConflictException.class);
+
+        verify(eventRepository, never()).delete(any(Event.class));
     }
 
 }

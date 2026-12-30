@@ -3,6 +3,7 @@ package com.eventhub.account.controller;
 import com.eventhub.account.dto.AccountResponse;
 import com.eventhub.account.dto.RegisterAccountRequest;
 import com.eventhub.account.dto.UpdateProfileRequest;
+import com.eventhub.account.dto.ChangePasswordRequest;
 import com.eventhub.account.service.AccountService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,14 @@ public class AccountController {
     @ResponseStatus(HttpStatus.CREATED)
     public AccountResponse register(@Valid @RequestBody RegisterAccountRequest request) {
         return accountService.register(request);
+    }
+
+    @PostMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            @AuthenticationPrincipal UserDetails attendee) {
+        accountService.changePassword(attendee.getUsername(), request.currentPassword(), request.newPassword());
     }
 
     @PatchMapping("/me")
