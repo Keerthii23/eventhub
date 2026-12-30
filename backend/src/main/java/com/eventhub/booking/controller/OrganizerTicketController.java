@@ -2,6 +2,7 @@ package com.eventhub.booking.controller;
 
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
+import com.eventhub.booking.dto.OrganizerTicketExportRow;
 import com.eventhub.booking.dto.BatchTicketCheckInRequest;
 import com.eventhub.booking.dto.TicketCheckInBatchResult;
 import jakarta.validation.Valid;
@@ -9,17 +10,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import com.eventhub.booking.export.OrganizerTicketCsvExporter;
 import com.eventhub.booking.service.TicketService;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import java.io.BufferedWriter;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 
 /** Organizer-only ticket lifecycle and manifest operations for an individual event. */
@@ -57,17 +63,30 @@ public class OrganizerTicketController {
     }
 
     @GetMapping(value = "/export", produces = "text/csv")
-    public ResponseEntity<byte[]> exportManifest(
+    public ResponseEntity<StreamingResponseBody> exportManifest(
             @PathVariable Long eventId,
             @AuthenticationPrincipal UserDetails organizer) {
-        byte[] csv = OrganizerTicketCsvExporter.export(
-                ticketService.getEventTicketManifest(eventId, organizer.getUsername()));
-        ContentDisposition disposition = ContentDisposition.attachment()
-                .filename("event-" + eventId + "-ticket-manifest.csv", StandardCharsets.UTF_8)
-                .build();
+        StreamingResponseBody stream = output -> {
+            try (BufferedWriter writer = new BufferedWriter(
+                    new OutputStreamWriter(output, StandardCharsets.UTF_8))) {
+                OrganizerTicketCsvExporter.writeHeader(writer);
+                int pageNumber = 0;
+                Page<OrganizerTicketExportRow> page;
+                do {
+                    Pageable pageable = PageRequest.of(pageNumber, 500,
+                            Sort.by(Sort.Direction.ASC, "issuedAt"));
+                    page = ticketService.getEventTicketManifestPage(
+                            eventId, organizer.getUsername(), pageable);
+                    OrganizerTicketCsvExporter.writeRows(writer, page.getContent());
+                    pageNumber++;
+                } while (page.hasNext());
+            }
+        };
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType("text/csv"))
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-                .body(csv);
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"event-" + eventId + "-ticket-manifest.csv\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(stream);
     }
 }

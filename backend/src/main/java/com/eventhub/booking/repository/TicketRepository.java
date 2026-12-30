@@ -2,6 +2,7 @@ package com.eventhub.booking.repository;
 
 import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
+import org.springframework.data.domain.Pageable;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -44,6 +45,28 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             @Param("eventId") Long eventId,
             @Param("organizerEmail") String organizerEmail,
             @Param("status") TicketStatus status);
+
+    @Query("""
+            select new com.eventhub.booking.dto.OrganizerTicketExportRow(
+                ticket.ticketCode,
+                booking.bookingReference,
+                booking.attendeeName,
+                booking.attendeeEmail,
+                ticket.status,
+                ticket.issuedAt,
+                ticket.checkedInAt)
+            from Ticket ticket
+            join ticket.booking booking
+            join booking.event event
+            join event.organizer organizer
+            where event.id = :eventId
+              and lower(organizer.email) = lower(:organizerEmail)
+            """)
+    org.springframework.data.domain.Page<com.eventhub.booking.dto.OrganizerTicketExportRow>
+    findManifestRowsByEventIdAndOrganizerEmail(
+            @Param("eventId") Long eventId,
+            @Param("organizerEmail") String organizerEmail,
+            Pageable pageable);
 
     @Query("""
             select ticket

@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.Collection;
 import java.util.ArrayList;
 
@@ -69,6 +71,14 @@ public class TicketServiceImpl implements TicketService {
                         ticket.getCheckedInAt()))
                 .toList();
     }
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrganizerTicketExportRow> getEventTicketManifestPage(
+            Long eventId, String organizerEmail, Pageable pageable) {
+        return ticketRepository.findManifestRowsByEventIdAndOrganizerEmail(
+                eventId, organizerEmail, pageable);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public OrganizerTicketLookupResponse getTicketDetails(
