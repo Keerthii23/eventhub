@@ -135,4 +135,17 @@ class EventControllerTests {
                 "meetup", null, null, pageable);
     }
 
+
+    @Test
+    void delegatesOrganizerCapacitySummaryUsingAuthenticatedOrganizer() {
+        var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
+        var expected = new OrganizerEventCapacitySummary(42L, 100, 65, 35,
+                new java.math.BigDecimal("65.00"));
+        when(eventService.getOrganizerEventCapacity(42L, "host@example.com")).thenReturn(expected);
+
+        var response = controller.getOrganizerEventCapacity(42L, organizer);
+
+        assertThat(response).isEqualTo(expected);
+        verify(eventService).getOrganizerEventCapacity(42L, "host@example.com");
+    }
 }
