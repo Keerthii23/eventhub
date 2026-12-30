@@ -138,7 +138,7 @@ class EventRepositoryTests {
         eventRepository.save(event);
 
         var results = eventRepository.searchPublishedEventsByDateRange(
-                EventStatus.PUBLISHED, "cloud native", null, null, null, null,
+                EventStatus.PUBLISHED, "cloud native", null, null,
                 org.springframework.data.domain.PageRequest.of(0, 10));
 
         assertThat(results.getContent()).extracting(Event::getTitle)
