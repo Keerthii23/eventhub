@@ -5,6 +5,7 @@ import com.eventhub.event.dto.EventResponse;
 import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.domain.EventStatus;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -14,6 +15,7 @@ public interface EventService {
     EventResponse updateEvent(Long eventId, UpdateEventRequest request, String organizerEmail);
     EventResponse getEvent(Long eventId);
     Page<EventResponse> getPublishedEvents(String search, Pageable pageable);
+    Page<EventResponse> getUpcomingEvents(LocalDateTime referenceTime, Pageable pageable);
     Page<EventResponse> getPublishedEvents(String search, LocalDate fromDate, LocalDate toDate, Pageable pageable);
     Page<EventResponse> getOrganizerEvents(String organizerEmail, Pageable pageable);
     Page<EventResponse> searchOrganizerEvents(String organizerEmail, EventStatus status, String search, Pageable pageable);
