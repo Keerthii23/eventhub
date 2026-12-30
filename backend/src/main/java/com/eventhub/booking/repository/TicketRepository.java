@@ -80,6 +80,22 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
+            select ticket
+            from Ticket ticket
+            join ticket.booking booking
+            join booking.event event
+            join event.organizer organizer
+            where event.id = :eventId
+              and ticket.ticketCode = :ticketCode
+              and lower(organizer.email) = lower(:organizerEmail)
+            """)
+    Optional<Ticket> findByEventIdAndTicketCodeAndOrganizerEmailForUpdate(
+            @Param("eventId") Long eventId,
+            @Param("ticketCode") String ticketCode,
+            @Param("organizerEmail") String organizerEmail);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
             select ticket from Ticket ticket
             join ticket.booking booking
             join booking.event event
