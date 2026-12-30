@@ -35,7 +35,7 @@ class EventRequestValidationTests {
 
         assertThat(validator.validate(request))
                 .anySatisfy(violation -> assertThat(violation.getPropertyPath().toString())
-                        .isEqualTo("validSchedule"));
+                        .isEqualTo("scheduleValid"));
     }
 
     @Test
