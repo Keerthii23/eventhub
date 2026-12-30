@@ -11,7 +11,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void mapsMissingEventToNotFoundResponse() {
-        var response = handler.handleEventNotFound(new EventNotFoundException(99L));
+        var response = handler.handleResourceNotFound(new EventNotFoundException(99L));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody()).isNotNull();
