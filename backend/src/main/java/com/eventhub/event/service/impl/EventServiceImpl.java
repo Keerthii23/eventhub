@@ -1,5 +1,9 @@
 package com.eventhub.event.service.impl;
 
+import com.eventhub.account.domain.Account;
+import com.eventhub.account.domain.AccountRole;
+import com.eventhub.account.exception.AccountNotFoundException;
+import com.eventhub.account.repository.AccountRepository;
 import com.eventhub.event.domain.Event;
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
@@ -15,28 +19,34 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-/** Transactional implementation of event application use cases. */
+/** Transactional event operations constrained to the authenticated organizer. */
 @Service
 @Transactional
 public class EventServiceImpl implements EventService {
-
     private final EventRepository eventRepository;
     private final EventMapper eventMapper;
+    private final AccountRepository accountRepository;
 
-    public EventServiceImpl(EventRepository eventRepository, EventMapper eventMapper) {
+    public EventServiceImpl(EventRepository eventRepository, EventMapper eventMapper,
+                            AccountRepository accountRepository) {
         this.eventRepository = eventRepository;
         this.eventMapper = eventMapper;
+        this.accountRepository = accountRepository;
     }
 
     @Override
-    public EventResponse createEvent(CreateEventRequest request) {
-        Event event = eventMapper.toEntity(request);
+    public EventResponse createEvent(CreateEventRequest request, String organizerEmail) {
+        Account organizer = accountRepository.findByEmailIgnoreCase(organizerEmail)
+                .filter(account -> account.getRole() == AccountRole.ORGANIZER)
+                .orElseThrow(() -> new AccountNotFoundException(organizerEmail));
+        Event event = new Event(organizer, request.title(), request.description(), request.venue(),
+                request.startAt(), request.endAt(), request.capacity());
         return eventMapper.toResponse(eventRepository.save(event));
     }
 
     @Override
-    public EventResponse updateEvent(Long eventId, UpdateEventRequest request) {
-        Event event = findEventOrThrow(eventId);
+    public EventResponse updateEvent(Long eventId, UpdateEventRequest request, String organizerEmail) {
+        Event event = findOwnedEventOrThrow(eventId, organizerEmail);
         eventMapper.updateEntity(event, request);
         return eventMapper.toResponse(eventRepository.save(event));
     }
@@ -44,7 +54,8 @@ public class EventServiceImpl implements EventService {
     @Override
     @Transactional(readOnly = true)
     public EventResponse getEvent(Long eventId) {
-        return eventMapper.toResponse(findEventOrThrow(eventId));
+        return eventMapper.toResponse(eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId)));
     }
 
     @Override
@@ -57,21 +68,21 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public EventResponse publishEvent(Long eventId) {
-        Event event = findEventOrThrow(eventId);
+    public EventResponse publishEvent(Long eventId, String organizerEmail) {
+        Event event = findOwnedEventOrThrow(eventId, organizerEmail);
         event.publish();
         return eventMapper.toResponse(eventRepository.save(event));
     }
 
     @Override
-    public EventResponse cancelEvent(Long eventId) {
-        Event event = findEventOrThrow(eventId);
+    public EventResponse cancelEvent(Long eventId, String organizerEmail) {
+        Event event = findOwnedEventOrThrow(eventId, organizerEmail);
         event.cancel();
         return eventMapper.toResponse(eventRepository.save(event));
     }
 
-    private Event findEventOrThrow(Long eventId) {
-        return eventRepository.findById(eventId)
+    private Event findOwnedEventOrThrow(Long eventId, String organizerEmail) {
+        return eventRepository.findByIdAndOrganizerEmailForUpdate(eventId, organizerEmail)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
     }
 }
