@@ -46,7 +46,7 @@ class OrganizerTicketLookupControllerTests {
         var response = controller.getCheckInHistory(7L, organizer, null, null, pageable);
 
         assertThat(response.getContent()).containsExactly(row);
-        verify(service).getEventCheckInHistory(7L, "host@example.com", pageable);
+        verify(service).getEventCheckInHistory(7L, "host@example.com", null, null, pageable);
     }
 
     @Test
