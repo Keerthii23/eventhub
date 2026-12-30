@@ -1,11 +1,16 @@
 package com.eventhub.booking.service;
 
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
+import com.eventhub.booking.dto.OrganizerTicketExportRow;
 import com.eventhub.booking.dto.TicketResponse;
 
-/** Application operations for validating and checking in organizer-owned tickets. */
+import java.util.List;
+
+/** Application operations for validating and managing organizer-owned tickets. */
 public interface TicketService {
     TicketResponse checkIn(String ticketCode, String organizerEmail);
 
     OrganizerTicketCheckInSummary getEventCheckInSummary(Long eventId, String organizerEmail);
+
+    List<OrganizerTicketExportRow> getEventTicketManifest(Long eventId, String organizerEmail);
 }
