@@ -239,4 +239,19 @@ class EventServiceTests {
         verify(eventRepository).findAllByOrganizerEmail(ORGANIZER_EMAIL, pageable);
     }
 
+    @Test
+    void returnsOnlyPublishedEventsStartingAfterTheReferenceTime() {
+        var pageable = PageRequest.of(0, 10);
+        var referenceTime = LocalDateTime.of(2027, 1, 1, 9, 0);
+        ownedEvent.setStatus(EventStatus.PUBLISHED);
+        when(eventRepository.findByStatusAndStartAt(EventStatus.PUBLISHED, referenceTime, pageable))
+                .thenReturn(new PageImpl<>(List.of(ownedEvent), pageable, 1));
+
+        var result = eventService.getUpcomingEvents(referenceTime, pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getContent().getFirst().status()).isEqualTo(EventStatus.PUBLISHED);
+        verify(eventRepository).findByStatusAndStartAt(EventStatus.PUBLISHED, referenceTime, pageable);
+    }
 }
+

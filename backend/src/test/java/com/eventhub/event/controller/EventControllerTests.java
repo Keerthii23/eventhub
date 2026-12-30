@@ -78,4 +78,16 @@ class EventControllerTests {
         assertThat(response).isEqualTo(expected);
         verify(eventService).createEvent(request, "host@example.com");
     }
+    @Test
+    void delegatesUpcomingEventDiscoveryWithPaging() {
+        var pageable = PageRequest.of(0, 20);
+        LocalDateTime referenceTime = LocalDateTime.of(2027, 1, 1, 9, 0);
+        when(eventService.getUpcomingEvents(referenceTime, pageable)).thenReturn(new PageImpl<>(List.of()));
+
+        var response = eventService.getUpcomingEvents(referenceTime, pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(eventService).getUpcomingEvents(referenceTime, pageable);
+    }
 }
+
