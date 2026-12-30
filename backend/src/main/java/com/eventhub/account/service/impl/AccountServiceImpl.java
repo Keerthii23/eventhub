@@ -54,6 +54,13 @@ public class AccountServiceImpl implements AccountService {
         accountRepository.save(account);
     }
 
+    @Override
+    public AccountResponse updateCurrentAccount(String authenticatedEmail, String fullName) {
+        Account account = accountRepository.findByEmailIgnoreCase(authenticatedEmail)
+                .orElseThrow(() -> new AccountNotFoundException(authenticatedEmail));
+        account.updateFullName(fullName.trim());
+        return toResponse(accountRepository.save(account));
+    }
     private AccountResponse toResponse(Account account) {
         return new AccountResponse(account.getId(), account.getFullName(), account.getEmail(),
                 account.getRole(), account.getCreatedAt());

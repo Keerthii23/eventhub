@@ -11,4 +11,6 @@ public interface AccountService {
     AccountResponse getCurrentAccount(String authenticatedEmail);
 
     void changePassword(String authenticatedEmail, String currentPassword, String newPassword);
+
+    AccountResponse updateCurrentAccount(String authenticatedEmail, String fullName);
 }

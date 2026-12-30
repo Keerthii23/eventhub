@@ -115,4 +115,17 @@ class AccountServiceTests {
         verify(accountRepository, never()).save(any(Account.class));
     }
 
+    @Test
+    void updatesOnlyTheAuthenticatedAccountsDisplayName() {
+        Account account = new Account("Old Name", "attendee@example.com", "password-hash");
+        when(accountRepository.findByEmailIgnoreCase("attendee@example.com"))
+                .thenReturn(Optional.of(account));
+        when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var response = accountService.updateCurrentAccount("attendee@example.com", "  New Name  ");
+        assertThat(response.fullName()).isEqualTo("New Name");
+        assertThat(response.email()).isEqualTo("attendee@example.com");
+        assertThat(account.getPasswordHash()).isEqualTo("password-hash");
+        verify(accountRepository).save(account);
+    }
+
 }
