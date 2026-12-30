@@ -114,4 +114,23 @@ class BookingRepositoryTests {
         assertThat(results.getContent().getFirst().getEvent().getId()).isEqualTo(ownedEvent.getId());
         assertThat(results.getTotalElements()).isEqualTo(1);
     }
+    @Test
+    void searchesAttendeeBookingsByEventVenue() {
+        Account organizer = accountRepository.save(new Account(
+                "Venue Host", "venue-host@example.com", "encoded", AccountRole.ORGANIZER));
+        Account attendee = accountRepository.save(new Account(
+                "Venue Attendee", "venue-attendee@example.com", "encoded"));
+        LocalDateTime start = LocalDateTime.now().plusDays(6);
+        Event event = eventRepository.save(new Event(organizer, "Annual Meetup", null,
+                "Vijayawada Convention Centre", start, start.plusHours(2), 100));
+        Booking booking = bookingRepository.save(new Booking(event, attendee, 2));
+
+        var results = bookingRepository.searchAttendeeBookingsByDateRange(
+                "venue-attendee@example.com", null, "convention centre", null, null,
+                PageRequest.of(0, 10));
+
+        assertThat(results.getContent()).extracting(Booking::getId).containsExactly(booking.getId());
+        assertThat(results.getTotalElements()).isEqualTo(1);
+    }
+
 }
