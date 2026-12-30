@@ -1,5 +1,6 @@
 package com.eventhub.event.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -16,6 +17,7 @@ public record UpdateEventRequest(
         @NotNull LocalDateTime endAt,
         @Min(1) int capacity
 ) {
+    @AssertTrue(message = "Event end time must be after its start time")
     public boolean hasValidSchedule() {
         return startAt == null || endAt == null || endAt.isAfter(startAt);
     }
