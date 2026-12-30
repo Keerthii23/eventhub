@@ -277,3 +277,11 @@ a { color: inherit; }
 .organizer-roster-pagination span { color: #73796d; font-size: .72rem; }
 .organizer-roster-pagination button { padding: 7px 11px; border: 1px solid #d8dfd1; border-radius: 6px; background: #fff; color: #394a34; cursor: pointer; font: inherit; font-size: .72rem; }
 .organizer-roster-pagination button:disabled { cursor: not-allowed; opacity: .45; }
+
+
+/* Event discovery sorting control */
+.event-sort-select { min-height: 44px; padding: 0 12px; border: 1px solid #e2e5db; border-radius: 6px; background: #fff; color: #596552; font: inherit; font-size: .76rem; cursor: pointer; }
+.event-sort-select:focus-visible { outline: 3px solid #9aa77d; outline-offset: 2px; }
+@media (max-width: 620px) {
+  .event-sort-select { max-width: 125px; padding: 0 7px; font-size: .68rem; }
+}
