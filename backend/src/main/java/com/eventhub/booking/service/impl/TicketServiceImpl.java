@@ -36,6 +36,7 @@ public class TicketServiceImpl implements TicketService {
         return new TicketResponse(
                 ticket.getTicketCode(),
                 ticket.getStatus(),
-                ticket.getIssuedAt());
+                ticket.getIssuedAt(),
+                ticket.getCheckedInAt());
     }
 }
