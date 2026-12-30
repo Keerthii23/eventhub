@@ -38,10 +38,10 @@ public final class EventCalendarExporter {
     }
 
     private static String escape(String value) {
-        return value.replace("\\\\", "\\\\\\\\")
-                .replace("\\r", "")
-                .replace("\\n", "\\\\n")
-                .replace(",", "\\\\,")
-                .replace(";", "\\\\;");
+        return value.replace("\\", "\\\\")
+                .replace("\r", "")
+                .replace("\n", "\\n")
+                .replace(",", "\\,")
+                .replace(";", "\\;");
     }
 }
