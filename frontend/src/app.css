@@ -254,3 +254,18 @@ a { color: inherit; }
 @media (max-width: 520px) {
   .organizer-analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Organizer workspace overview and status filters */
+.organizer-overview-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin: 18px 0; }
+.organizer-overview-grid > div { display: grid; gap: 4px; min-width: 0; padding: 13px 11px; border: 1px solid #e5e9e0; border-radius: 9px; background: #fafbf8; }
+.organizer-overview-grid strong { color: #394332; font-size: 1.35rem; font-weight: 650; }
+.organizer-overview-grid span { color: #73796d; font-size: .68rem; }
+.organizer-filter-bar { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0 12px; }
+.organizer-filter-bar button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid #dfe4d9; border-radius: 20px; background: #fff; color: #65705e; cursor: pointer; font: inherit; font-size: .72rem; }
+.organizer-filter-bar button.organizer-filter-active { border-color: #64775c; background: #eaf0e4; color: #344a39; font-weight: 700; }
+.organizer-filter-bar button span { min-width: 18px; padding: 2px 5px; border-radius: 12px; background: #f0f2ec; text-align: center; font-size: .64rem; }
+.organizer-filter-bar button.organizer-filter-active span { background: #d9e4d1; }
+@media (max-width: 620px) {
+  .organizer-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .organizer-overview-grid > div:last-child { grid-column: 1 / -1; }
+}
