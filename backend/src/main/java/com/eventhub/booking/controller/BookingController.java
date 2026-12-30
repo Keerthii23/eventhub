@@ -57,9 +57,10 @@ public class BookingController {
     public Page<BookingResponse> getMyBookings(
             @AuthenticationPrincipal UserDetails attendee,
             @RequestParam(required = false) BookingStatus status,
+            @RequestParam(required = false) String search,
             @PageableDefault(size = 10, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return bookingService.getMyBookings(attendee.getUsername(), status, pageable);
+        return bookingService.searchMyBookings(attendee.getUsername(), status, search, pageable);
     }
 
     @GetMapping(value = "/export", produces = "text/csv")
