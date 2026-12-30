@@ -16,4 +16,8 @@ public interface EventService {
     EventResponse getEvent(Long eventId);
 
     Page<EventResponse> getPublishedEvents(String search, Pageable pageable);
+
+    EventResponse publishEvent(Long eventId);
+
+    EventResponse cancelEvent(Long eventId);
 }
