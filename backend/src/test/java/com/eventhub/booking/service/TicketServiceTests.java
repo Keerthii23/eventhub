@@ -4,6 +4,7 @@ import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.TicketResponse;
+import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
 import com.eventhub.booking.exception.TicketNotFoundException;
 import com.eventhub.booking.exception.TicketStateConflictException;
 import com.eventhub.booking.repository.TicketRepository;
