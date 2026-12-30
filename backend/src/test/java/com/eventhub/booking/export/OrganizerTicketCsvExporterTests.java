@@ -63,7 +63,7 @@ class OrganizerTicketCsvExporterTests {
         String csv = new String(OrganizerTicketCsvExporter.export(
                 List.of(newlineFormula, spacedFormula)), StandardCharsets.UTF_8);
 
-        assertThat(csv).contains("\"'\\n=SUM(1,2)\"");
+        assertThat(csv).contains("\"'" + String.valueOf((char) 10) + "=SUM(1,2)\"");
         assertThat(csv).contains("\"'  @HYPERLINK(\"\"https://example.com\"\")\"");
     }
 
