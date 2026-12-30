@@ -1,8 +1,8 @@
 package com.eventhub.event.export;
 
 import com.eventhub.event.dto.EventResponse;
-import java.time.LocalDateTime;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
@@ -38,11 +38,11 @@ public final class EventCalendarExporter {
     }
 
     private static String escape(String value) {
-        return value.replace("\\", "\\\\")
-                .replace("\r\\n", "\\n")
-                .replace("\n", "\\n")
-                .replace("\r", "\\n")
-                .replace(",", "\\,")
-                .replace(";", "\\;");
+        return value.replace("\\\\", "\\\\\\\\")
+                .replace("\\r\\n", "\\\\n")
+                .replace("\\n", "\\\\n")
+                .replace("\\r", "\\\\n")
+                .replace(",", "\\\\,")
+                .replace(";", "\\\\;");
     }
 }
