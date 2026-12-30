@@ -24,16 +24,16 @@ class OrganizerBookingControllerTests {
         when(organizer.getUsername()).thenReturn("host@example.com");
         PageRequest pageable = PageRequest.of(0, 10);
         when(bookingService.searchEventBookings(
-                72L, "host@example.com", BookingStatus.CANCELLED, "smith", pageable))
+                72L, "host@example.com", BookingStatus.CANCELLED, "smith", null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
         OrganizerBookingController controller = new OrganizerBookingController(bookingService);
 
         var response = controller.getEventBookings(
-                72L, organizer, BookingStatus.CANCELLED, "smith", pageable);
+                72L, organizer, BookingStatus.CANCELLED, "smith", null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
         verify(bookingService).searchEventBookings(
-                72L, "host@example.com", BookingStatus.CANCELLED, "smith", pageable);
+                72L, "host@example.com", BookingStatus.CANCELLED, "smith", null, null, pageable);
     }
 
     @Test
@@ -42,14 +42,14 @@ class OrganizerBookingControllerTests {
         UserDetails organizer = mock(UserDetails.class);
         when(organizer.getUsername()).thenReturn("host@example.com");
         PageRequest pageable = PageRequest.of(0, 20);
-        when(bookingService.searchEventBookings(72L, "host@example.com", null, null, pageable))
+        when(bookingService.searchEventBookings(72L, "host@example.com", null, null, null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
         OrganizerBookingController controller = new OrganizerBookingController(bookingService);
 
-        var response = controller.getEventBookings(72L, organizer, null, null, pageable);
+        var response = controller.getEventBookings(72L, organizer, null, null, null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(bookingService).searchEventBookings(72L, "host@example.com", null, null, pageable);
+        verify(bookingService).searchEventBookings(72L, "host@example.com", null, null, null, null, pageable);
     }
     @Test
     void forwardsAttendeeSearchAlongsideStatusAndOrganizerScope() {
@@ -58,16 +58,16 @@ class OrganizerBookingControllerTests {
         when(organizer.getUsername()).thenReturn("host@example.com");
         PageRequest pageable = PageRequest.of(0, 15);
         when(bookingService.searchEventBookings(
-                72L, "host@example.com", BookingStatus.CONFIRMED, " alex@example.com ", pageable))
+                72L, "host@example.com", BookingStatus.CONFIRMED, " alex@example.com ", null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
         OrganizerBookingController controller = new OrganizerBookingController(bookingService);
 
         var response = controller.getEventBookings(
-                72L, organizer, BookingStatus.CONFIRMED, " alex@example.com ", pageable);
+                72L, organizer, BookingStatus.CONFIRMED, " alex@example.com ", null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
         verify(bookingService).searchEventBookings(
-                72L, "host@example.com", BookingStatus.CONFIRMED, " alex@example.com ", pageable);
+                72L, "host@example.com", BookingStatus.CONFIRMED, " alex@example.com ", null, null, pageable);
     }
 
     @Test

@@ -148,9 +148,21 @@ public class BookingServiceImpl implements BookingService {
     public Page<BookingResponse> searchEventBookings(
             Long eventId, String organizerEmail, BookingStatus status,
             String search, Pageable pageable) {
+        return searchEventBookings(eventId, organizerEmail, status, search, null, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<BookingResponse> searchEventBookings(
+            Long eventId, String organizerEmail, BookingStatus status, String search,
+            LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
         String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
-        return bookingRepository.searchEventBookings(
-                eventId, organizerEmail, status, normalizedSearch, pageable)
+        return bookingRepository.searchEventBookingsByDateRange(eventId, organizerEmail, status,
+                normalizedSearch, fromDate == null ? null : fromDate.atStartOfDay(),
+                toDate == null ? null : toDate.plusDays(1).atStartOfDay(), pageable)
                 .map(this::toResponse);
     }
 
