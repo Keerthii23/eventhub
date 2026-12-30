@@ -1,0 +1,72 @@
+package com.eventhub.event.repository;
+
+import com.eventhub.event.domain.Event;
+import com.eventhub.event.domain.EventStatus;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
+class EventRepositoryTests {
+
+    @Autowired
+    private EventRepository eventRepository;
+
+    @Test
+    void savesEventWithDraftStatusAndAuditTimestamps() {
+        Event event = eventRepository.save(new Event(
+                "Java Community Meetup",
+                "A practical session for Java developers.",
+                "Guntur",
+                LocalDateTime.now().plusDays(7),
+                LocalDateTime.now().plusDays(7).plusHours(2),
+                120
+        ));
+
+        assertThat(event.getId()).isNotNull();
+        assertThat(event.getStatus()).isEqualTo(EventStatus.DRAFT);
+        assertThat(event.getCreatedAt()).isNotNull();
+        assertThat(event.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void findsOnlyUpcomingPublishedEventsInStartTimeOrder() {
+        LocalDateTime now = LocalDateTime.now();
+
+        Event later = new Event("Later Meetup", null, "Vijayawada",
+                now.plusDays(5), now.plusDays(5).plusHours(2), 80);
+        later.setStatus(EventStatus.PUBLISHED);
+
+        Event sooner = new Event("Sooner Meetup", null, "Guntur",
+                now.plusDays(2), now.plusDays(2).plusHours(2), 60);
+        sooner.setStatus(EventStatus.PUBLISHED);
+
+        Event draft = new Event("Private Meetup", null, "Tenali",
+                now.plusDays(1), now.plusDays(1).plusHours(2), 30);
+
+        eventRepository.saveAll(java.util.List.of(later, sooner, draft));
+
+        var results = eventRepository.findByStatusAndStartAtAfterOrderByStartAtAsc(
+                EventStatus.PUBLISHED, now);
+
+        assertThat(results)
+                .extracting(Event::getTitle)
+                .containsExactly("Sooner Meetup", "Later Meetup");
+    }
+
+    @Test
+    void countsEventsByLifecycleStatus() {
+        LocalDateTime start = LocalDateTime.now().plusDays(3);
+        Event event = new Event("Cancelled Workshop", null, "Guntur",
+                start, start.plusHours(1), 40);
+        event.setStatus(EventStatus.CANCELLED);
+        eventRepository.save(event);
+
+        assertThat(eventRepository.countByStatus(EventStatus.CANCELLED)).isEqualTo(1);
+        assertThat(eventRepository.countByStatus(EventStatus.PUBLISHED)).isZero();
+    }
+}
