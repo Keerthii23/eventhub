@@ -11,6 +11,7 @@ import com.eventhub.event.domain.Event;
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.EventResponse;
+import com.eventhub.event.dto.OrganizerEventCapacitySummary;
 import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.exception.EventNotFoundException;
 import com.eventhub.event.mapper.EventMapper;
@@ -131,6 +132,22 @@ public class EventServiceImpl implements EventService {
         Event event = findOwnedEventOrThrow(eventId, organizerEmail);
         event.cancel();
         return eventMapper.toResponse(eventRepository.save(event));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrganizerEventCapacitySummary getOrganizerEventCapacity(Long eventId, String organizerEmail) {
+        Event event = eventRepository.findByIdAndOrganizerEmail(eventId, organizerEmail)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        long confirmed = bookingRepository.sumQuantityByEventAndStatuses(
+                eventId, java.util.List.of(BookingStatus.CONFIRMED));
+        long remaining = Math.max(0L, event.getCapacity() - confirmed);
+        java.math.BigDecimal utilization = java.math.BigDecimal.valueOf(confirmed)
+                .multiply(java.math.BigDecimal.valueOf(100))
+                .divide(java.math.BigDecimal.valueOf(event.getCapacity()), 2,
+                        java.math.RoundingMode.HALF_UP);
+        return new OrganizerEventCapacitySummary(
+                event.getId(), event.getCapacity(), confirmed, remaining, utilization);
     }
 
     private Event findOwnedEventOrThrow(Long eventId, String organizerEmail) {

@@ -2,6 +2,7 @@ package com.eventhub.event.service;
 
 import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.EventResponse;
+import com.eventhub.event.dto.OrganizerEventCapacitySummary;
 import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.domain.EventStatus;
 import java.time.LocalDate;
@@ -21,4 +22,5 @@ public interface EventService {
     Page<EventResponse> searchOrganizerEvents(String organizerEmail, EventStatus status, String search, Pageable pageable);
     EventResponse publishEvent(Long eventId, String organizerEmail);
     EventResponse cancelEvent(Long eventId, String organizerEmail);
+    OrganizerEventCapacitySummary getOrganizerEventCapacity(Long eventId, String organizerEmail);
 }

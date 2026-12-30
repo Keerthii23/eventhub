@@ -253,5 +253,32 @@ class EventServiceTests {
         assertThat(result.getContent().getFirst().status()).isEqualTo(EventStatus.PUBLISHED);
         verify(eventRepository).findByStatusAndStartAtAfter(EventStatus.PUBLISHED, referenceTime, pageable);
     }
+    @Test
+    void calculatesOrganizerCapacityAndUtilizationFromConfirmedBookings() {
+        when(eventRepository.findByIdAndOrganizerEmail(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(bookingRepository.sumQuantityByEventAndStatuses(7L, List.of(BookingStatus.CONFIRMED)))
+                .thenReturn(125L);
+
+        var summary = eventService.getOrganizerEventCapacity(7L, ORGANIZER_EMAIL);
+
+        assertThat(summary.capacity()).isEqualTo(250);
+        assertThat(summary.confirmedAttendees()).isEqualTo(125L);
+        assertThat(summary.remainingCapacity()).isEqualTo(125L);
+        assertThat(summary.utilizationPercentage()).isEqualByComparingTo("50.00");
+        verify(eventRepository).findByIdAndOrganizerEmail(7L, ORGANIZER_EMAIL);
+    }
+
+    @Test
+    void doesNotRevealCapacityForEventsOwnedByAnotherOrganizer() {
+        when(eventRepository.findByIdAndOrganizerEmail(7L, "other@example.com"))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> eventService.getOrganizerEventCapacity(7L, "other@example.com"))
+                .isInstanceOf(EventNotFoundException.class);
+        verify(bookingRepository, never()).sumQuantityByEventAndStatuses(
+                org.mockito.ArgumentMatchers.eq(7L), any());
+    }
 }
+
 
