@@ -11,6 +11,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -53,5 +54,15 @@ public class EventController {
             @PathVariable Long eventId,
             @Valid @RequestBody UpdateEventRequest request) {
         return eventService.updateEvent(eventId, request);
+    }
+
+    @PatchMapping("/{eventId}/publish")
+    public EventResponse publishEvent(@PathVariable Long eventId) {
+        return eventService.publishEvent(eventId);
+    }
+
+    @PatchMapping("/{eventId}/cancel")
+    public EventResponse cancelEvent(@PathVariable Long eventId) {
+        return eventService.cancelEvent(eventId);
     }
 }

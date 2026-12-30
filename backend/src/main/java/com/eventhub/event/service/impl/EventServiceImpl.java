@@ -15,8 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.util.Locale;
-
 /** Transactional implementation of event application use cases. */
 @Service
 @Transactional
@@ -57,6 +55,20 @@ public class EventServiceImpl implements EventService {
                         EventStatus.PUBLISHED, search.trim(), pageable)
                 : eventRepository.findByStatus(EventStatus.PUBLISHED, pageable);
         return events.map(eventMapper::toResponse);
+    }
+
+    @Override
+    public EventResponse publishEvent(Long eventId) {
+        Event event = findEventOrThrow(eventId);
+        event.publish();
+        return eventMapper.toResponse(eventRepository.save(event));
+    }
+
+    @Override
+    public EventResponse cancelEvent(Long eventId) {
+        Event event = findEventOrThrow(eventId);
+        event.cancel();
+        return eventMapper.toResponse(eventRepository.save(event));
     }
 
     private Event findEventOrThrow(Long eventId) {
