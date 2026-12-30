@@ -5,6 +5,7 @@ import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.DuplicateEventRequest;
 import com.eventhub.event.dto.EventResponse;
 import com.eventhub.event.dto.EventAvailabilityResponse;
+import com.eventhub.event.dto.OrganizerEventCapacitySummary;
 import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.export.EventCalendarExporter;
 import com.eventhub.event.service.EventService;
@@ -72,6 +73,13 @@ public class EventController {
             @PageableDefault(size = 10, sort = "startAt") Pageable pageable) {
         return eventService.searchOrganizerEvents(
                 organizer.getUsername(), status, search, fromDate, toDate, pageable);
+    }
+
+    @GetMapping("/{eventId}/capacity")
+    public OrganizerEventCapacitySummary getOrganizerEventCapacity(
+            @PathVariable Long eventId,
+            @AuthenticationPrincipal UserDetails organizer) {
+        return eventService.getOrganizerEventCapacity(eventId, organizer.getUsername());
     }
 
     @GetMapping("/{eventId}/availability")
