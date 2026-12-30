@@ -156,6 +156,10 @@ function App() {
   const [organizerEvents, setOrganizerEvents] = useState<EventItem[]>([]);
   const [organizerDashboardSummary, setOrganizerDashboardSummary] = useState<OrganizerDashboardSummary | null>(null);
   const [organizerStatusFilter, setOrganizerStatusFilter] = useState<'ALL' | EventItem['status']>('ALL');
+  const [organizerSearchInput, setOrganizerSearchInput] = useState('');
+  const [organizerSearch, setOrganizerSearch] = useState('');
+  const [organizerEventsPage, setOrganizerEventsPage] = useState(0);
+  const [organizerEventsTotalPages, setOrganizerEventsTotalPages] = useState(0);
   const [organizerEventsLoading, setOrganizerEventsLoading] = useState(false);
   const [organizerEventsError, setOrganizerEventsError] = useState('');
   const [organizerReloadKey, setOrganizerReloadKey] = useState(0);
@@ -190,9 +194,7 @@ function App() {
     cancelled: organizerEvents.filter((event) => event.status === 'CANCELLED').length,
     capacity: organizerEvents.reduce((total, event) => total + event.capacity, 0),
   };
-  const filteredOrganizerEvents = organizerStatusFilter === 'ALL'
-    ? organizerEvents
-    : organizerEvents.filter((event) => event.status === organizerStatusFilter);
+  const filteredOrganizerEvents = organizerEvents;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -239,11 +241,20 @@ function App() {
       setOrganizerEventsLoading(true);
       setOrganizerEventsError('');
       try {
-        const response = await fetch('/api/v1/events/mine?page=0&size=50&sort=startAt,desc', { signal: controller.signal, headers: { Accept: 'application/json', Authorization: authorization } });
+        const params = new URLSearchParams({
+          page: String(organizerEventsPage),
+          size: '20',
+          sort: 'startAt,desc',
+        });
+        if (organizerStatusFilter !== 'ALL') params.set('status', organizerStatusFilter);
+        if (organizerSearch) params.set('search', organizerSearch);
+        const response = await fetch('/api/v1/events/mine?' + params.toString(), { signal: controller.signal, headers: { Accept: 'application/json', Authorization: authorization } });
         const result = await response.json().catch(() => null) as EventPage & ApiError | null;
         if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
         if (!response.ok) throw new Error(result?.message || 'We could not load your events.');
         setOrganizerEvents(result?.content ?? []);
+        setOrganizerEventsPage(result?.number ?? organizerEventsPage);
+        setOrganizerEventsTotalPages(result?.totalPages ?? 0);
         const summaryResponse = await fetch('/api/v1/organizer/dashboard', {
           signal: controller.signal,
           headers: { Accept: 'application/json', Authorization: authorization },
@@ -260,7 +271,7 @@ function App() {
     }
     void loadOrganizerEvents();
     return () => controller.abort();
-  }, [showOrganizerDashboard, account, authorization, organizerReloadKey]);
+  }, [showOrganizerDashboard, account, authorization, organizerReloadKey, organizerEventsPage, organizerStatusFilter, organizerSearch]);
   useEffect(() => {
     if (!showBookingHistory || !account || !authorization) return;
     const controller = new AbortController();
@@ -307,6 +318,12 @@ function App() {
     event.preventDefault();
     setPage(0);
     setSearch(draftSearch.trim());
+  }
+
+  function handleOrganizerSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setOrganizerEventsPage(0);
+    setOrganizerSearch(organizerSearchInput.trim());
   }
 
   function openBooking(event: EventItem) {
@@ -895,11 +912,23 @@ function App() {
                   <div><strong>{(organizerDashboardSummary?.checkedInTickets ?? 0).toLocaleString()}</strong><span>Checked in</span></div>
                   <div><strong>{(organizerDashboardSummary?.remainingCapacity ?? 0).toLocaleString()}</strong><span>Places remaining</span></div>
                 </div>
+                <form className="organizer-search-form" onSubmit={handleOrganizerSearch}>
+                  <label className="visually-hidden" htmlFor="organizer-event-search">Search your events</label>
+                  <input id="organizer-event-search" type="search" value={organizerSearchInput} onChange={(event) => setOrganizerSearchInput(event.target.value)} placeholder="Search event title or venue" />
+                  <button type="submit">Search events</button>
+                  {organizerSearch && <button type="button" className="organizer-search-clear" onClick={() => { setOrganizerSearchInput(''); setOrganizerSearch(''); setOrganizerEventsPage(0); }}>Clear</button>}
+                </form>
                 <div className="organizer-filter-bar" role="group" aria-label="Filter events by status">
                   {(['ALL', 'PUBLISHED', 'DRAFT', 'CANCELLED'] as const).map((status) => (
-                    <button key={status} type="button" className={organizerStatusFilter === status ? 'organizer-filter-active' : ''} aria-pressed={organizerStatusFilter === status} onClick={() => setOrganizerStatusFilter(status)}>
+                    <button key={status} type="button" className={organizerStatusFilter === status ? 'organizer-filter-active' : ''} aria-pressed={organizerStatusFilter === status} onClick={() => { setOrganizerStatusFilter(status); setOrganizerEventsPage(0); }}>
                       {status === 'ALL' ? 'All events' : status.charAt(0) + status.slice(1).toLowerCase()}
-                      <span>{status === 'ALL' ? organizerEventCounts.total : organizerEventCounts[status.toLowerCase() as 'drafts' | 'published' | 'cancelled']}</span>
+                      <span>{status === 'ALL'
+                        ? (organizerDashboardSummary?.totalEvents ?? organizerEventCounts.total)
+                        : status === 'PUBLISHED'
+                          ? (organizerDashboardSummary?.publishedEvents ?? organizerEventCounts.published)
+                          : status === 'DRAFT'
+                            ? (organizerDashboardSummary?.draftEvents ?? organizerEventCounts.drafts)
+                            : (organizerDashboardSummary?.cancelledEvents ?? organizerEventCounts.cancelled)}</span>
                     </button>
                   ))}
                 </div>
@@ -924,8 +953,8 @@ function App() {
               </form>
             )}
             {organizerEventsLoading && <div className="booking-history-state">Loading your events…</div>}
-            {!organizerEventsLoading && organizerEvents.length === 0 && <div className="booking-history-state"><strong>No events yet</strong><span>Create your first draft event to get started.</span></div>}
-            {!organizerEventsLoading && organizerEvents.length > 0 && filteredOrganizerEvents.length === 0 && <div className="booking-history-state"><strong>No {organizerStatusFilter.toLowerCase()} events</strong><span>Choose another status filter to see more of your events.</span></div>}
+            {!organizerEventsLoading && organizerEvents.length === 0 && !organizerSearch && organizerStatusFilter === 'ALL' && <div className="booking-history-state"><strong>No events yet</strong><span>Create your first draft event to get started.</span></div>}
+            {!organizerEventsLoading && organizerEvents.length === 0 && (organizerSearch || organizerStatusFilter !== 'ALL') && <div className="booking-history-state"><strong>No matching events</strong><span>Try a different title, venue, or status filter.</span></div>}
             {!organizerEventsLoading && filteredOrganizerEvents.length > 0 && (
               <div className="organizer-event-list">
                 {filteredOrganizerEvents.map((event) => (
@@ -986,7 +1015,15 @@ function App() {
                       </div>
                     )}
                   </article>
-                ))}              </div>
+                ))}
+              </div>
+            )}
+            {!organizerEventsLoading && organizerEventsTotalPages > 1 && (
+              <nav className="organizer-event-pagination" aria-label="Organizer event pages">
+                <button type="button" disabled={organizerEventsPage === 0} onClick={() => setOrganizerEventsPage((current) => Math.max(0, current - 1))}>Previous</button>
+                <span>Page {organizerEventsPage + 1} of {organizerEventsTotalPages}</span>
+                <button type="button" disabled={organizerEventsPage + 1 >= organizerEventsTotalPages} onClick={() => setOrganizerEventsPage((current) => current + 1)}>Next</button>
+              </nav>
             )}
           </section>
         </div>

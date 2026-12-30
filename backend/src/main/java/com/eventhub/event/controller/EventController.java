@@ -1,5 +1,6 @@
 package com.eventhub.event.controller;
 
+import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.EventResponse;
 import com.eventhub.event.dto.UpdateEventRequest;
@@ -43,8 +44,10 @@ public class EventController {
     @GetMapping("/mine")
     public Page<EventResponse> getMyEvents(
             @AuthenticationPrincipal UserDetails organizer,
+            @RequestParam(required = false) EventStatus status,
+            @RequestParam(required = false) String search,
             @PageableDefault(size = 10, sort = "startAt") Pageable pageable) {
-        return eventService.getOrganizerEvents(organizer.getUsername(), pageable);
+        return eventService.searchOrganizerEvents(organizer.getUsername(), status, search, pageable);
     }
 
     @GetMapping("/{eventId}")
