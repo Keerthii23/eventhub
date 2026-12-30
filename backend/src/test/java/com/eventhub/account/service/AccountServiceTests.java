@@ -72,4 +72,18 @@ class AccountServiceTests {
         assertThat(response.email()).isEqualTo("attendee@example.com");
         assertThat(response.role()).isEqualTo(AccountRole.ATTENDEE);
     }
+
+    @Test
+    void registersOrganizerWhenOrganizerRoleIsExplicitlyRequested() {
+        when(accountRepository.existsByEmailIgnoreCase("host@example.com")).thenReturn(false);
+        when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = accountService.register(new RegisterAccountRequest(
+                "Event Host", "host@example.com", "secure-pass-123", AccountRole.ORGANIZER));
+
+        assertThat(response.role()).isEqualTo(AccountRole.ORGANIZER);
+        verify(accountRepository).save(org.mockito.ArgumentMatchers.argThat(
+                account -> account.getRole() == AccountRole.ORGANIZER));
+    }
+
 }
