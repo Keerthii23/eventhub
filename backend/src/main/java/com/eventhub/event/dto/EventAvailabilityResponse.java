@@ -8,6 +8,7 @@ public record EventAvailabilityResponse(
         int capacity,
         long confirmedSeats,
         long availableSeats,
-        EventStatus status
+        EventStatus status,
+        java.math.BigDecimal occupancyPercentage
 ) {
 }
