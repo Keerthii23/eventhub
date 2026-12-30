@@ -4,6 +4,8 @@ import com.eventhub.booking.dto.CheckInRequest;
 import com.eventhub.booking.dto.TicketResponse;
 import com.eventhub.booking.service.TicketService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,7 +23,8 @@ public class TicketController {
     }
 
     @PatchMapping("/check-in")
-    public TicketResponse checkIn(@Valid @RequestBody CheckInRequest request) {
-        return ticketService.checkIn(request.ticketCode());
+    public TicketResponse checkIn(@Valid @RequestBody CheckInRequest request,
+                                  @AuthenticationPrincipal UserDetails organizer) {
+        return ticketService.checkIn(request.ticketCode(), organizer.getUsername());
     }
 }
