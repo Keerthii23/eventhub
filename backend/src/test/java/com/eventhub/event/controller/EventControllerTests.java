@@ -32,7 +32,7 @@ class EventControllerTests {
         var response = controller.discoverEvents("java", null, null, null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(eventService).getPublishedEvents("java", null, null, pageable);
+        verify(eventService).getPublishedEvents("java", null, null, null, null, pageable);
     }
 
     @Test
@@ -46,7 +46,7 @@ class EventControllerTests {
         var response = controller.discoverEvents("java", from, to, null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
-        verify(eventService).getPublishedEvents("java", from, to, pageable);
+        verify(eventService).getPublishedEvents("java", from, to, null, null, pageable);
     }
 
     @Test
