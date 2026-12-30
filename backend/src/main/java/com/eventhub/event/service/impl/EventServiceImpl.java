@@ -76,8 +76,13 @@ public class EventServiceImpl implements EventService {
         long confirmedSeats = bookingRepository.sumQuantityByEventAndStatuses(
                 eventId, java.util.List.of(BookingStatus.CONFIRMED));
         long availableSeats = Math.max(0L, (long) event.getCapacity() - confirmedSeats);
+        java.math.BigDecimal occupancy = java.math.BigDecimal.valueOf(confirmedSeats)
+                .multiply(java.math.BigDecimal.valueOf(100))
+                .divide(java.math.BigDecimal.valueOf(event.getCapacity()), 2,
+                        java.math.RoundingMode.HALF_UP);
         return new EventAvailabilityResponse(
-                event.getId(), event.getCapacity(), confirmedSeats, availableSeats, event.getStatus());
+                event.getId(), event.getCapacity(), confirmedSeats, availableSeats,
+                event.getStatus(), occupancy);
     }
 
     @Override
