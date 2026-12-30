@@ -342,7 +342,7 @@ class BookingServiceTests {
         verify(bookingRepository).findEventBookingsByOrganizerEmailAndStatus(
                 72L, "host@example.com", BookingStatus.CANCELLED, pageable);
     }
-}
+
     @Test
     void rejectsInvalidAttendeeBookingDateRange() {
         assertThatThrownBy(() -> bookingService.searchMyBookings(
