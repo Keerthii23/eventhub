@@ -214,3 +214,21 @@ a { color: inherit; }
   .signed-in-actions { flex-direction: column; }
   .booking-history-card { padding: 13px; }
 }
+
+.organizer-dialog { max-width: 760px; }
+.organizer-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 18px 0; }
+.organizer-create-toggle { width: auto; padding: 11px 16px; white-space: nowrap; }
+.organizer-create-form { margin: 18px 0 24px; padding: 18px; border: 1px solid #e6e9e1; border-radius: 12px; background: #fafbf8; }
+.organizer-create-form textarea, .organizer-create-form input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #dfe4d9; border-radius: 6px; background: #fff; color: var(--ink); font: inherit; }
+.organizer-create-form textarea { resize: vertical; }
+.organizer-event-list { display: grid; gap: 12px; margin-top: 18px; }
+.organizer-event-card { margin: 0; }
+.organizer-event-meta { display: flex; justify-content: space-between; gap: 12px; color: #777d70; font-size: .78rem; margin: 10px 0; }
+.organizer-event-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.organizer-event-actions button { border: 1px solid #d8dfd1; border-radius: 7px; padding: 9px 13px; background: #f4f6f0; color: #394332; font: inherit; font-size: .8rem; cursor: pointer; }
+.organizer-event-actions button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 600px) {
+  .organizer-toolbar { align-items: flex-start; flex-direction: column; }
+  .organizer-create-toggle { width: 100%; }
+  .organizer-event-meta { flex-direction: column; gap: 4px; }
+}
