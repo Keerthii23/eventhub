@@ -4,6 +4,9 @@ import com.eventhub.account.domain.Account;
 import com.eventhub.account.domain.AccountRole;
 import com.eventhub.account.exception.AccountNotFoundException;
 import com.eventhub.account.repository.AccountRepository;
+import com.eventhub.booking.domain.BookingStatus;
+import com.eventhub.booking.exception.EventCapacityExceededException;
+import com.eventhub.booking.repository.BookingRepository;
 import com.eventhub.event.domain.Event;
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
@@ -26,12 +29,14 @@ public class EventServiceImpl implements EventService {
     private final EventRepository eventRepository;
     private final EventMapper eventMapper;
     private final AccountRepository accountRepository;
+    private final BookingRepository bookingRepository;
 
     public EventServiceImpl(EventRepository eventRepository, EventMapper eventMapper,
-                            AccountRepository accountRepository) {
+                            AccountRepository accountRepository, BookingRepository bookingRepository) {
         this.eventRepository = eventRepository;
         this.eventMapper = eventMapper;
         this.accountRepository = accountRepository;
+        this.bookingRepository = bookingRepository;
     }
 
     @Override
@@ -47,6 +52,13 @@ public class EventServiceImpl implements EventService {
     @Override
     public EventResponse updateEvent(Long eventId, UpdateEventRequest request, String organizerEmail) {
         Event event = findOwnedEventOrThrow(eventId, organizerEmail);
+        long confirmedAttendees = bookingRepository.sumQuantityByEventAndStatuses(
+                eventId, java.util.List.of(BookingStatus.CONFIRMED));
+        if (request.capacity() < confirmedAttendees) {
+            throw new EventCapacityExceededException(
+                    "Event capacity cannot be reduced below the " + confirmedAttendees
+                            + " attendees with confirmed bookings.");
+        }
         eventMapper.updateEntity(event, request);
         return eventMapper.toResponse(eventRepository.save(event));
     }
