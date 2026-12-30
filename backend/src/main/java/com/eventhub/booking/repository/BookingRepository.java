@@ -111,6 +111,21 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             Pageable pageable);
 
     @Query("""
+            select booking
+            from Booking booking
+            join booking.event event
+            join event.organizer organizer
+            where event.id = :eventId
+              and lower(organizer.email) = lower(:organizerEmail)
+              and (:status is null or booking.status = :status)
+            """)
+    Page<Booking> findEventBookingsByOrganizerEmailAndStatus(
+            @Param("eventId") Long eventId,
+            @Param("organizerEmail") String organizerEmail,
+            @Param("status") BookingStatus status,
+            Pageable pageable);
+
+    @Query("""
             select new com.eventhub.booking.dto.OrganizerAttendeeExportRow(
                 booking.bookingReference,
                 booking.attendeeName,
