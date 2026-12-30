@@ -44,9 +44,9 @@ public class BookingServiceImpl implements BookingService {
 
         long reserved = bookingRepository.sumQuantityByEventAndStatuses(
                 event.getId(), List.of(BookingStatus.CONFIRMED));
-        int remaining = event.getCapacity() - Math.toIntExact(reserved);
+        long remaining = event.getCapacity() - reserved;
         if (request.quantity() > remaining) {
-            throw new EventCapacityExceededException(event.getId(), Math.max(remaining, 0));
+            throw new EventCapacityExceededException(event.getId(), Math.max(remaining, 0L));
         }
 
         Booking booking = new Booking(
