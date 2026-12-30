@@ -26,7 +26,7 @@ class EventControllerTests {
     @Test
     void delegatesPublicDiscoveryWithSearchAndPaging() {
         var pageable = PageRequest.of(0, 20);
-        when(eventService.getPublishedEvents("java", null, null, pageable))
+        when(eventService.getPublishedEvents("java", null, null, null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of()));
 
         var response = controller.discoverEvents("java", null, null, null, null, pageable);
@@ -40,7 +40,7 @@ class EventControllerTests {
         var pageable = PageRequest.of(0, 20);
         LocalDate from = LocalDate.of(2027, 1, 1);
         LocalDate to = LocalDate.of(2027, 1, 31);
-        when(eventService.getPublishedEvents("java", from, to, pageable))
+        when(eventService.getPublishedEvents("java", from, to, null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of()));
 
         var response = controller.discoverEvents("java", from, to, null, null, pageable);
