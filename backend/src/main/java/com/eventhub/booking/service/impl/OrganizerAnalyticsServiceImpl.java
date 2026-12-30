@@ -3,6 +3,7 @@ package com.eventhub.booking.service.impl;
 import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.OrganizerEventAnalytics;
+import com.eventhub.booking.dto.OrganizerDashboardSummary;
 import com.eventhub.booking.repository.BookingRepository;
 import com.eventhub.booking.repository.TicketRepository;
 import com.eventhub.booking.service.OrganizerAnalyticsService;
@@ -30,6 +31,30 @@ public class OrganizerAnalyticsServiceImpl implements OrganizerAnalyticsService 
         this.eventRepository = eventRepository;
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
+    }
+
+    @Override
+    public OrganizerDashboardSummary getDashboardSummary(String organizerEmail) {
+        long drafts = eventRepository.countByOrganizerEmailAndStatus(organizerEmail, EventStatus.DRAFT);
+        long published = eventRepository.countByOrganizerEmailAndStatus(organizerEmail, EventStatus.PUBLISHED);
+        long cancelledEvents = eventRepository.countByOrganizerEmailAndStatus(organizerEmail, EventStatus.CANCELLED);
+        long capacity = eventRepository.sumCapacityByOrganizerEmail(organizerEmail);
+        long confirmedBookings = bookingRepository.countByOrganizerEmailAndStatus(
+                organizerEmail, BookingStatus.CONFIRMED);
+        long cancelledBookings = bookingRepository.countByOrganizerEmailAndStatus(
+                organizerEmail, BookingStatus.CANCELLED);
+        long registeredAttendees = bookingRepository.sumQuantityByOrganizerEmailAndStatus(
+                organizerEmail, BookingStatus.CONFIRMED);
+        long activeTickets = ticketRepository.countByOrganizerEmailAndStatus(
+                organizerEmail, TicketStatus.ACTIVE);
+        long checkedInTickets = ticketRepository.countByOrganizerEmailAndStatus(
+                organizerEmail, TicketStatus.USED);
+        long totalEvents = drafts + published + cancelledEvents;
+
+        return new OrganizerDashboardSummary(
+                totalEvents, drafts, published, cancelledEvents, capacity,
+                confirmedBookings, cancelledBookings, registeredAttendees,
+                activeTickets, checkedInTickets, Math.max(0L, capacity - registeredAttendees));
     }
 
     @Override
