@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.time.LocalDateTime;
 import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,4 +41,40 @@ class OrganizerTicketManifestStreamingControllerTests {
         assertThat(csv).contains("\"ticket-1\",\"booking-1\",\"Attendee\",\"attendee@example.com\"");
         verify(service).getEventTicketManifestPage(15L, "host@example.com", null, pageable);
     }
+
+    @Test
+    void rejectsReversedCheckInExportDateRangeBeforeStreaming() {
+        TicketService service = mock(TicketService.class);
+        OrganizerTicketController controller = new OrganizerTicketController(service);
+        var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
+
+        assertThatThrownBy(() -> controller.exportCheckInHistory(
+                15L, organizer, java.time.LocalDate.of(2026, 12, 31),
+                java.time.LocalDate.of(2026, 12, 30)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("on or before");
+        org.mockito.Mockito.verifyNoInteractions(service);
+    }
+
+    @Test
+    void includesEntireEndDateWhenFilteringCheckInHistory() {
+        TicketService service = mock(TicketService.class);
+        OrganizerTicketController controller = new OrganizerTicketController(service);
+        var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
+        var pageable = PageRequest.of(0, 500, Sort.by(Sort.Direction.DESC, "checkedInAt"));
+        when(service.getEventCheckInHistory(15L, "host@example.com",
+                LocalDateTime.of(2026, 12, 29, 0, 0),
+                LocalDateTime.of(2026, 12, 31, 0, 0), pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        var response = controller.getCheckInHistory(
+                15L, organizer, java.time.LocalDate.of(2026, 12, 29),
+                java.time.LocalDate.of(2026, 12, 30), pageable);
+
+        assertThat(response.getContent()).isEmpty();
+        verify(service).getEventCheckInHistory(15L, "host@example.com",
+                LocalDateTime.of(2026, 12, 29, 0, 0),
+                LocalDateTime.of(2026, 12, 31, 0, 0), pageable);
+    }
+
 }
