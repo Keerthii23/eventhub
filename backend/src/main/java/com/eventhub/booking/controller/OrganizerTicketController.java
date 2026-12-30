@@ -28,8 +28,6 @@ import java.io.BufferedWriter;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 
-import java.nio.charset.StandardCharsets;
-
 /** Organizer-only ticket lifecycle and manifest operations for an individual event. */
 @RestController
 @RequestMapping("/api/v1/organizer/events/{eventId}/tickets")
