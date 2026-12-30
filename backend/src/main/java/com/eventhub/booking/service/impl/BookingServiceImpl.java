@@ -27,6 +27,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.stream.IntStream;
@@ -95,6 +96,15 @@ public class BookingServiceImpl implements BookingService {
             String authenticatedEmail, BookingStatus status, Pageable pageable) {
         return bookingRepository.findAttendeeBookingsByEmailAndStatus(
                 authenticatedEmail, status, pageable).map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<BookingResponse> searchMyBookings(
+            String authenticatedEmail, BookingStatus status, String search, Pageable pageable) {
+        String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
+        return bookingRepository.searchAttendeeBookings(
+                authenticatedEmail, status, normalizedSearch, pageable).map(this::toResponse);
     }
 
     @Override
