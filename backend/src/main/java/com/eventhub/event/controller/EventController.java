@@ -79,6 +79,24 @@ public class EventController {
         return eventService.getEventAvailability(eventId);
     }
 
+    @GetMapping(value = "/mine/calendar", produces = "text/calendar")
+    public ResponseEntity<String> downloadMyEventsCalendar(
+            @AuthenticationPrincipal UserDetails organizer,
+            @RequestParam(required = false) EventStatus status,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @PageableDefault(size = 100, sort = "startAt") Pageable pageable) {
+        Page<EventResponse> events = eventService.searchOrganizerEvents(
+                organizer.getUsername(), status, search, fromDate, toDate, pageable);
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "calendar", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"eventhub-my-events.ics\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(EventCalendarExporter.toCalendar(events.getContent()));
+    }
+
     @GetMapping(value = "/{eventId}/calendar", produces = "text/calendar")
     public ResponseEntity<String> downloadEventCalendar(@PathVariable Long eventId) {
         EventResponse event = eventService.getEvent(eventId);

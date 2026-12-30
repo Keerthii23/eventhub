@@ -290,6 +290,7 @@ class EventServiceTests {
         assertThat(availability.capacity()).isEqualTo(250);
         assertThat(availability.confirmedSeats()).isEqualTo(120L);
         assertThat(availability.availableSeats()).isEqualTo(130L);
+        assertThat(availability.occupancyPercentage()).isEqualByComparingTo("48.00");
         assertThat(availability.status()).isEqualTo(EventStatus.DRAFT);
     }
 
@@ -303,6 +304,7 @@ class EventServiceTests {
         var availability = eventService.getEventAvailability(52L);
 
         assertThat(availability.availableSeats()).isZero();
+        assertThat(availability.occupancyPercentage()).isEqualByComparingTo("115.00");
         assertThat(availability.confirmedSeats()).isEqualTo(115L);
     }
 
