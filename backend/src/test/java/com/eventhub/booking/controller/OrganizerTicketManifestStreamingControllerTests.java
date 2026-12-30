@@ -26,10 +26,10 @@ class OrganizerTicketManifestStreamingControllerTests {
         var row = new OrganizerTicketExportRow("ticket-1", "booking-1", "Attendee",
                 "attendee@example.com", TicketStatus.ACTIVE, LocalDateTime.of(2026, 12, 30, 10, 0), null);
         var pageable = PageRequest.of(0, 500, Sort.by(Sort.Direction.ASC, "issuedAt"));
-        when(service.getEventTicketManifestPage(15L, "host@example.com", pageable))
+        when(service.getEventTicketManifestPage(15L, "host@example.com", null, pageable))
                 .thenReturn(new PageImpl<>(List.of(row), pageable, 1));
 
-        var response = controller.exportManifest(15L, organizer);
+        var response = controller.exportManifest(15L, organizer, null);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         response.getBody().writeTo(output);
         String csv = output.toString(java.nio.charset.StandardCharsets.UTF_8);
@@ -38,6 +38,6 @@ class OrganizerTicketManifestStreamingControllerTests {
                 .contains("event-15-ticket-manifest.csv");
         assertThat(response.getHeaders().getFirst(HttpHeaders.CACHE_CONTROL)).isEqualTo("no-store");
         assertThat(csv).contains("\"ticket-1\",\"booking-1\",\"Attendee\",\"attendee@example.com\"");
-        verify(service).getEventTicketManifestPage(15L, "host@example.com", pageable);
+        verify(service).getEventTicketManifestPage(15L, "host@example.com", null, pageable);
     }
 }
