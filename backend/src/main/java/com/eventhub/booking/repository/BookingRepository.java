@@ -2,6 +2,7 @@ package com.eventhub.booking.repository;
 
 import com.eventhub.booking.domain.Booking;
 import com.eventhub.booking.domain.BookingStatus;
+import com.eventhub.booking.dto.OrganizerAttendeeExportRow;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -61,6 +62,25 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
               and lower(organizer.email) = lower(:organizerEmail)
             """)
     Page<Booking> findAllByEventIdAndOrganizerEmail(
+            @Param("eventId") Long eventId,
+            @Param("organizerEmail") String organizerEmail,
+            Pageable pageable);
+
+    @Query("""
+            select new com.eventhub.booking.dto.OrganizerAttendeeExportRow(
+                booking.bookingReference,
+                booking.attendeeName,
+                booking.attendeeEmail,
+                booking.quantity,
+                booking.status,
+                booking.bookedAt)
+            from Booking booking
+            join booking.event event
+            join event.organizer organizer
+            where event.id = :eventId
+              and lower(organizer.email) = lower(:organizerEmail)
+            """)
+    Page<OrganizerAttendeeExportRow> findAttendeeExportRowsByEventIdAndOrganizerEmail(
             @Param("eventId") Long eventId,
             @Param("organizerEmail") String organizerEmail,
             Pageable pageable);
