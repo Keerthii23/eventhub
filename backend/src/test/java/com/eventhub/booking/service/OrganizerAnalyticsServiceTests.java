@@ -2,6 +2,7 @@ package com.eventhub.booking.service;
 
 import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.domain.TicketStatus;
+import com.eventhub.event.domain.EventStatus;
 import com.eventhub.booking.repository.BookingRepository;
 import com.eventhub.booking.repository.TicketRepository;
 import com.eventhub.booking.service.impl.OrganizerAnalyticsServiceImpl;
@@ -67,6 +68,34 @@ class OrganizerAnalyticsServiceTests {
         assertThat(result.checkedInTickets()).isEqualTo(12L);
         assertThat(result.remainingCapacity()).isEqualTo(70L);
         verify(eventRepository).findByIdAndOrganizerEmail(31L, ORGANIZER_EMAIL);
+    }
+
+    @Test
+    void aggregatesDashboardMetricsOnlyForTheAuthenticatedOrganizer() {
+        when(eventRepository.countByOrganizerEmailAndStatus(ORGANIZER_EMAIL, EventStatus.DRAFT)).thenReturn(2L);
+        when(eventRepository.countByOrganizerEmailAndStatus(ORGANIZER_EMAIL, EventStatus.PUBLISHED)).thenReturn(3L);
+        when(eventRepository.countByOrganizerEmailAndStatus(ORGANIZER_EMAIL, EventStatus.CANCELLED)).thenReturn(1L);
+        when(eventRepository.sumCapacityByOrganizerEmail(ORGANIZER_EMAIL)).thenReturn(500L);
+        when(bookingRepository.countByOrganizerEmailAndStatus(ORGANIZER_EMAIL, BookingStatus.CONFIRMED)).thenReturn(40L);
+        when(bookingRepository.countByOrganizerEmailAndStatus(ORGANIZER_EMAIL, BookingStatus.CANCELLED)).thenReturn(5L);
+        when(bookingRepository.sumQuantityByOrganizerEmailAndStatus(ORGANIZER_EMAIL, BookingStatus.CONFIRMED)).thenReturn(120L);
+        when(ticketRepository.countByOrganizerEmailAndStatus(ORGANIZER_EMAIL, TicketStatus.ACTIVE)).thenReturn(75L);
+        when(ticketRepository.countByOrganizerEmailAndStatus(ORGANIZER_EMAIL, TicketStatus.USED)).thenReturn(45L);
+
+        var result = analyticsService.getDashboardSummary(ORGANIZER_EMAIL);
+
+        assertThat(result.totalEvents()).isEqualTo(6L);
+        assertThat(result.draftEvents()).isEqualTo(2L);
+        assertThat(result.publishedEvents()).isEqualTo(3L);
+        assertThat(result.cancelledEvents()).isEqualTo(1L);
+        assertThat(result.totalCapacity()).isEqualTo(500L);
+        assertThat(result.confirmedBookings()).isEqualTo(40L);
+        assertThat(result.cancelledBookings()).isEqualTo(5L);
+        assertThat(result.registeredAttendees()).isEqualTo(120L);
+        assertThat(result.activeTickets()).isEqualTo(75L);
+        assertThat(result.checkedInTickets()).isEqualTo(45L);
+        assertThat(result.remainingCapacity()).isEqualTo(380L);
+        verify(eventRepository).sumCapacityByOrganizerEmail(ORGANIZER_EMAIL);
     }
 
     @Test
