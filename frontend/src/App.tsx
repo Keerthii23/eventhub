@@ -148,6 +148,8 @@ function App() {
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [bookingsPage, setBookingsPage] = useState(0);
   const [bookingHistoryStatus, setBookingHistoryStatus] = useState<'ALL' | 'CONFIRMED' | 'CANCELLED'>('ALL');
+  const [bookingHistorySearchInput, setBookingHistorySearchInput] = useState('');
+  const [bookingHistorySearch, setBookingHistorySearch] = useState('');
   const [bookingsTotalPages, setBookingsTotalPages] = useState(0);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingHistoryExporting, setBookingHistoryExporting] = useState(false);
@@ -288,6 +290,7 @@ function App() {
         sort: 'bookedAt,desc',
       });
       if (bookingHistoryStatus !== 'ALL') params.set('status', bookingHistoryStatus);
+      if (bookingHistorySearch) params.set('search', bookingHistorySearch);
 
       try {
         const response = await fetch(`/api/v1/bookings?${params.toString()}`, {
@@ -316,7 +319,7 @@ function App() {
 
     void loadBookings();
     return () => controller.abort();
-  }, [showBookingHistory, account, authorization, bookingsPage, bookingsReloadKey, bookingHistoryStatus]);
+  }, [showBookingHistory, account, authorization, bookingsPage, bookingsReloadKey, bookingHistoryStatus, bookingHistorySearch]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -411,6 +414,12 @@ function App() {
     setBookingsPage(0);
     setBookingsError('');
     setShowBookingHistory(true);
+  }
+
+  function handleBookingHistorySearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBookingsPage(0);
+    setBookingHistorySearch(bookingHistorySearchInput.trim());
   }
 
   async function handleBookingHistoryExport() {
@@ -1073,6 +1082,12 @@ function App() {
               </button>
             </div>
             {bookingHistoryExportError && <p className="booking-error" role="alert">{bookingHistoryExportError}</p>}
+            <form className="booking-history-search" onSubmit={handleBookingHistorySearch}>
+              <label className="visually-hidden" htmlFor="booking-history-search">Search booking reference or event title</label>
+              <input id="booking-history-search" type="search" value={bookingHistorySearchInput} onChange={(event) => setBookingHistorySearchInput(event.target.value)} placeholder="Search event or booking reference" />
+              <button type="submit">Search</button>
+              {bookingHistorySearch && <button type="button" className="booking-history-search-clear" onClick={() => { setBookingHistorySearchInput(''); setBookingHistorySearch(''); setBookingsPage(0); }}>Clear</button>}
+            </form>
             <div className="booking-history-filters" role="group" aria-label="Filter bookings by status">
               {(['ALL', 'CONFIRMED', 'CANCELLED'] as const).map((status) => (
                 <button key={status} type="button" className={bookingHistoryStatus === status ? 'booking-history-filter-active' : ''} aria-pressed={bookingHistoryStatus === status} onClick={() => { setBookingHistoryStatus(status); setBookingsPage(0); }}>
@@ -1085,8 +1100,8 @@ function App() {
             {!bookingsLoading && bookingsError && <p className="booking-error" role="alert">{bookingsError}</p>}
             {!bookingsLoading && !bookingsError && bookings.length === 0 && (
               <div className="booking-history-state">
-                <strong>{bookingHistoryStatus === 'ALL' ? 'No bookings yet' : 'No ' + bookingHistoryStatus.toLowerCase() + ' bookings'}</strong>
-                <span>{bookingHistoryStatus === 'ALL' ? 'Your event reservations will appear here.' : 'Choose another status to view your other reservations.'}</span>
+                <strong>{bookingHistorySearch || bookingHistoryStatus !== 'ALL' ? 'No matching bookings' : 'No bookings yet'}</strong>
+                <span>{bookingHistorySearch || bookingHistoryStatus !== 'ALL' ? 'Try another event title, booking reference, or status.' : 'Your event reservations will appear here.'}</span>
               </div>
             )}
             {!bookingsLoading && bookings.length > 0 && (
