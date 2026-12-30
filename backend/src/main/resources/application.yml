@@ -16,7 +16,16 @@ spring:
       hibernate:
         format_sql: true
 
+info:
+  app:
+    name: EventHub API
+    description: REST API for discovering and managing events
+    version: 0.1.0
+
 management:
+  info:
+    env:
+      enabled: true
   endpoints:
     web:
       exposure:
