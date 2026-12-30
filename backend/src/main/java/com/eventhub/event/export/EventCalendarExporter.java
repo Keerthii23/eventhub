@@ -44,4 +44,22 @@ public final class EventCalendarExporter {
                 .replace(",", "\\,")
                 .replace(";", "\\;");
     }
+    /** Builds a single iCalendar document containing the supplied events. */
+    public static String toCalendar(java.util.List<EventResponse> events) {
+        StringBuilder result = new StringBuilder()
+                .append("BEGIN:VCALENDAR\r\n")
+                .append("VERSION:2.0\r\n")
+                .append("PRODID:-//EventHub//Event Calendar//EN\r\n")
+                .append("CALSCALE:GREGORIAN\r\n");
+        for (EventResponse event : events) {
+            String single = toCalendar(event);
+            int start = single.indexOf("BEGIN:VEVENT\r\n");
+            int end = single.indexOf("END:VEVENT\r\n", start);
+            if (start >= 0 && end >= 0) {
+                result.append(single, start, end + "END:VEVENT\r\n".length());
+            }
+        }
+        return result.append("END:VCALENDAR\r\n").toString();
+    }
+
 }
