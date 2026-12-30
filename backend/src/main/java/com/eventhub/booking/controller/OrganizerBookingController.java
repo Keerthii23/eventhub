@@ -4,6 +4,7 @@ import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.dto.OrganizerAttendeeExportRow;
 import com.eventhub.booking.service.BookingService;
+import com.eventhub.booking.support.BookingDateRangeValidator;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -50,6 +51,7 @@ public class OrganizerBookingController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @PageableDefault(size = 20, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
+        BookingDateRangeValidator.validate(fromDate, toDate);
         return bookingService.searchEventBookings(
                 eventId, organizer.getUsername(), status, search, fromDate, toDate, pageable);
     }
