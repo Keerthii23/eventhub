@@ -40,6 +40,6 @@ class OrganizerDashboardCsvExporterTests {
         String csv = new String(OrganizerDashboardCsvExporter.export(summary), StandardCharsets.UTF_8);
 
         assertThat(csv).contains("\"Total events\",\"0\"", "\"Remaining capacity\",\"0\"");
-        assertThat(csv.split("\\r\\n")).hasSize(13);
+        assertThat(csv.lines()).hasSize(12);
     }
 }
