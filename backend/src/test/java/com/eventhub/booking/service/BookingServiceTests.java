@@ -325,4 +325,19 @@ class BookingServiceTests {
         verify(bookingRepository).findAllByEventIdAndOrganizerEmail(7L, "other-host@example.com", pageable);
     }
 
+
+    @Test
+    void filtersOrganizerBookingsByStatusWithoutDroppingEventOwnershipScope() {
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(bookingRepository.findEventBookingsByOrganizerEmailAndStatus(
+                72L, "host@example.com", BookingStatus.CANCELLED, pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        var result = bookingService.getEventBookings(
+                72L, "host@example.com", BookingStatus.CANCELLED, pageable);
+
+        assertThat(result.getContent()).isEmpty();
+        verify(bookingRepository).findEventBookingsByOrganizerEmailAndStatus(
+                72L, "host@example.com", BookingStatus.CANCELLED, pageable);
+    }
 }
