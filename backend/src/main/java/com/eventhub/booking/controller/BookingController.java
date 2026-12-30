@@ -55,6 +55,12 @@ public class BookingController {
         return bookingService.createBooking(request, attendee.getUsername());
     }
 
+    @GetMapping("/summary")
+    public com.eventhub.booking.dto.AttendeeBookingSummary getMyBookingSummary(
+            @AuthenticationPrincipal UserDetails attendee) {
+        return bookingService.getMyBookingSummary(attendee.getUsername());
+    }
+
     @GetMapping
     public Page<BookingResponse> getMyBookings(
             @AuthenticationPrincipal UserDetails attendee,

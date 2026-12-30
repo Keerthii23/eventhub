@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 
 /** Application operations for attendee-owned reservations. */
 public interface BookingService {
+    com.eventhub.booking.dto.AttendeeBookingSummary getMyBookingSummary(String authenticatedEmail);
 
     BookingResponse createBooking(CreateBookingRequest request, String authenticatedEmail);
 
