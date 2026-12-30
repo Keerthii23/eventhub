@@ -1,35 +1,233 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import './app.css';
 
-const highlights = [
-  { title: 'Discover', description: 'Find events by interest, date, and location.' },
-  { title: 'Book', description: 'Keep registrations and ticket details together.' },
-  { title: 'Organize', description: 'Publish events and manage attendee activity.' },
-];
+type EventItem = {
+  id: number;
+  title: string;
+  description: string | null;
+  venue: string;
+  startAt: string;
+  endAt: string;
+  capacity: number;
+  status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
+};
+
+type EventPage = {
+  content: EventItem[];
+  totalPages: number;
+  number: number;
+  totalElements: number;
+  first: boolean;
+  last: boolean;
+};
+
+const dateFormatter = new Intl.DateTimeFormat('en', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+const timeFormatter = new Intl.DateTimeFormat('en', {
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Date to be announced' : dateFormatter.format(date);
+}
+
+function formatTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : timeFormatter.format(date);
+}
 
 function App() {
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [draftSearch, setDraftSearch] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalEvents, setTotalEvents] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadEvents() {
+      setLoading(true);
+      setError('');
+      const params = new URLSearchParams({ page: String(page), size: '9', sort: 'startAt,asc' });
+      if (search.trim()) params.set('search', search.trim());
+
+      try {
+        const response = await fetch(`/api/v1/events?${params.toString()}`, {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) {
+          throw new Error(response.status === 503
+            ? 'Event services are temporarily unavailable.'
+            : 'We could not load events. Please try again.');
+        }
+        const result = (await response.json()) as EventPage;
+        setEvents(result.content ?? []);
+        setTotalPages(result.totalPages ?? 0);
+        setTotalEvents(result.totalElements ?? 0);
+      } catch (requestError) {
+        if (requestError instanceof Error && requestError.name === 'AbortError') return;
+        setError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+        setEvents([]);
+        setTotalPages(0);
+        setTotalEvents(0);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void loadEvents();
+    return () => controller.abort();
+  }, [page, search, reloadKey]);
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPage(0);
+    setSearch(draftSearch.trim());
+  }
+
   return (
-    <main className="page-shell">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="EventHub home">EventHub</a>
-        <span className="status-label">A better way to meet</span>
+    <main className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="EventHub home">
+          <span className="brand-mark" aria-hidden="true">e</span>
+          <span>eventhub</span>
+        </a>
+        <nav className="top-nav" aria-label="Main navigation">
+          <a className="nav-active" href="#discover">Discover</a>
+          <a href="#about">How it works</a>
+        </nav>
+        <a className="organizer-link" href="mailto:hello@eventhub.example">Host an event <span aria-hidden="true">↗</span></a>
       </header>
 
-      <section className="hero" aria-labelledby="hero-title">
-        <p className="eyebrow">YOUR NEXT EXPERIENCE STARTS HERE</p>
-        <h1 id="hero-title">Make room for <span>something memorable.</span></h1>
-        <p className="hero-copy">Explore experiences, reserve your place, and bring people together with EventHub.</p>
-        <a className="primary-link" href="#how-it-works">Explore the platform</a>
+      <section className="hero">
+        <div className="hero-content">
+          <p className="eyebrow"><span className="eyebrow-dot" /> FIND YOUR PEOPLE</p>
+          <h1>Good things happen<br /><em>when we gather.</em></h1>
+          <p className="hero-description">
+            Discover local experiences, learn something new, and make memories worth sharing.
+          </p>
+          <a className="hero-cta" href="#discover">Explore upcoming events <span aria-hidden="true">↓</span></a>
+        </div>
+        <div className="hero-art" aria-hidden="true">
+          <div className="art-circle art-circle-one" />
+          <div className="art-circle art-circle-two" />
+          <div className="art-card">
+            <span className="art-card-label">YOUR NEXT CHAPTER</span>
+            <span className="art-card-title">Meet.<br />Make.<br /><i>Remember.</i></span>
+            <span className="art-card-spark">✳</span>
+          </div>
+          <span className="art-note">A little more<br />life, offline.</span>
+        </div>
       </section>
 
-      <section className="highlights" id="how-it-works" aria-label="Platform features">
-        {highlights.map((item) => (
-          <article className="highlight-card" key={item.title}>
-            <h2>{item.title}</h2>
-            <p>{item.description}</p>
-          </article>
-        ))}
+      <section className="discovery-section" id="discover">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">CURATED FOR CURIOUS MINDS</p>
+            <h2>Find your next <em>favourite.</em></h2>
+          </div>
+          <p className="results-count">{loading ? 'Finding events…' : `${totalEvents} ${totalEvents === 1 ? 'experience' : 'experiences'} to explore`}</p>
+        </div>
+
+        <form className="search-form" onSubmit={handleSearch} role="search">
+          <span className="search-icon" aria-hidden="true">⌕</span>
+          <label className="visually-hidden" htmlFor="event-search">Search events</label>
+          <input
+            id="event-search"
+            type="search"
+            value={draftSearch}
+            onChange={(event) => setDraftSearch(event.target.value)}
+            placeholder="Try “music”, “workshop”, or “technology”…"
+          />
+          {draftSearch && (
+            <button className="clear-search" type="button" onClick={() => { setDraftSearch(''); setSearch(''); setPage(0); }}>
+              Clear
+            </button>
+          )}
+          <button className="search-button" type="submit">Search <span aria-hidden="true">→</span></button>
+        </form>
+
+        {error && (
+          <div className="state-panel error-panel" role="alert">
+            <span className="state-icon" aria-hidden="true">!</span>
+            <h3>We hit a small snag</h3>
+            <p>{error}</p>
+            <button className="text-button" type="button" onClick={() => setReloadKey((current) => current + 1)}>Try again</button>
+          </div>
+        )}
+
+        {!error && loading && (
+          <div className="event-grid" aria-label="Loading events" aria-busy="true">
+            {Array.from({ length: 6 }, (_, index) => <div className="event-skeleton" key={index} />)}
+          </div>
+        )}
+
+        {!error && !loading && events.length > 0 && (
+          <>
+            <div className="event-grid">
+              {events.map((event, index) => (
+                <article className="event-card" key={event.id}>
+                  <div className={`event-art event-art-${index % 4}`}>
+                    <span className="event-art-number">{String(index + 1 + page * 9).padStart(2, '0')}</span>
+                    <span className="event-art-symbol" aria-hidden="true">{['✳', '◒', '✦', '◈'][index % 4]}</span>
+                    <span className="event-art-caption">EVENTHUB PICKS</span>
+                  </div>
+                  <div className="event-details">
+                    <p className="event-date">{formatDate(event.startAt)} <span>·</span> {formatTime(event.startAt)}</p>
+                    <h3>{event.title}</h3>
+                    <p className="event-description">{event.description || 'A new experience is waiting. Explore the details and save your place.'}</p>
+                    <div className="event-meta">
+                      <span><span aria-hidden="true">⌖</span> {event.venue}</span>
+                      <span>{event.capacity} spots</span>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {totalPages > 1 && (
+              <div className="pagination" aria-label="Event pages">
+                <button type="button" disabled={page === 0} onClick={() => setPage((current) => current - 1)}>← Previous</button>
+                <span>Page {page + 1} of {totalPages}</span>
+                <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((current) => current + 1)}>Next →</button>
+              </div>
+            )}
+          </>
+        )}
+
+        {!error && !loading && events.length === 0 && (
+          <div className="state-panel empty-panel">
+            <span className="state-icon" aria-hidden="true">✳</span>
+            <h3>{search ? 'No matches just yet' : 'The calendar is taking shape'}</h3>
+            <p>{search ? 'Try another keyword or clear your search to see all upcoming events.' : 'There are no published events to show right now. Check back soon for something exciting.'}</p>
+            {search && <button className="text-button" type="button" onClick={() => { setDraftSearch(''); setSearch(''); setPage(0); }}>Show all events</button>}
+          </div>
+        )}
       </section>
-      <footer className="site-footer">EventHub · Discover. Connect. Experience.</footer>
+
+      <section className="about-strip" id="about">
+        <div><p className="eyebrow">LESS SCROLLING. MORE LIVING.</p><h2>Make plans that<br /><em>mean something.</em></h2></div>
+        <p>From thoughtful workshops to unforgettable meetups, EventHub brings the right people and experiences together.</p>
+      </section>
+
+      <footer className="footer">
+        <a className="brand footer-brand" href="/"><span className="brand-mark" aria-hidden="true">e</span><span>eventhub</span></a>
+        <span>Discover. Connect. Experience.</span>
+        <span>© {new Date().getFullYear()} EventHub</span>
+      </footer>
     </main>
   );
 }
