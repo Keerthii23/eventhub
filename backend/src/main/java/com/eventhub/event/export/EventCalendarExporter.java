@@ -34,7 +34,7 @@ public final class EventCalendarExporter {
         }
         calendar.append("END:VEVENT\r\n")
                 .append("END:VCALENDAR\r\n");
-        return calendar.toString();
+        return foldContentLines(calendar.toString());
     }
 
     private static String escape(String value) {
@@ -43,6 +43,31 @@ public final class EventCalendarExporter {
                 .replace("\n", "\\n")
                 .replace(",", "\\,")
                 .replace(";", "\\;");
+    }
+    /**
+     * Folds iCalendar content lines at 75 UTF-8 octets without splitting a
+     * Unicode code point. Continuation lines begin with one space as required
+     * by RFC 5545.
+     */
+    private static String foldContentLines(String calendar) {
+        StringBuilder folded = new StringBuilder(calendar.length());
+        for (String line : calendar.split("\r\n")) {
+            int octets = 0;
+            for (int offset = 0; offset < line.length();) {
+                int codePoint = line.codePointAt(offset);
+                String character = new String(Character.toChars(codePoint));
+                int size = character.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                if (octets + size > 75) {
+                    folded.append("\r\n ");
+                    octets = 1;
+                }
+                folded.append(character);
+                octets += size;
+                offset += Character.charCount(codePoint);
+            }
+            folded.append("\r\n");
+        }
+        return folded.toString();
     }
     /** Builds a single iCalendar document containing the supplied events. */
     public static String toCalendar(java.util.List<EventResponse> events) {
