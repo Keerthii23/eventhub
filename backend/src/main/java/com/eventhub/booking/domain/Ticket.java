@@ -1,5 +1,6 @@
 package com.eventhub.booking.domain;
 
+import com.eventhub.booking.exception.TicketStateConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -42,12 +43,32 @@ public class Ticket {
     @Column(name = "issued_at", nullable = false, updatable = false)
     private LocalDateTime issuedAt = LocalDateTime.now();
 
+    @Column(name = "checked_in_at")
+    private LocalDateTime checkedInAt;
+
     protected Ticket() {
         // Required by JPA.
     }
 
     public Ticket(Booking booking) {
         this.booking = booking;
+    }
+
+    public void markUsed() {
+        if (status != TicketStatus.ACTIVE) {
+            throw new TicketStateConflictException(
+                    "Only active tickets can be checked in; current status is " + status);
+        }
+        status = TicketStatus.USED;
+        checkedInAt = LocalDateTime.now();
+    }
+
+    public void voidTicket() {
+        if (status != TicketStatus.ACTIVE) {
+            throw new TicketStateConflictException(
+                    "Only active tickets can be voided; current status is " + status);
+        }
+        status = TicketStatus.VOID;
     }
 
     @PrePersist
@@ -68,4 +89,5 @@ public class Ticket {
     public Booking getBooking() { return booking; }
     public TicketStatus getStatus() { return status; }
     public LocalDateTime getIssuedAt() { return issuedAt; }
+    public LocalDateTime getCheckedInAt() { return checkedInAt; }
 }

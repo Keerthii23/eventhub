@@ -1,0 +1,70 @@
+package com.eventhub.booking.service;
+
+import com.eventhub.booking.domain.Booking;
+import com.eventhub.booking.domain.Ticket;
+import com.eventhub.booking.domain.TicketStatus;
+import com.eventhub.booking.dto.TicketResponse;
+import com.eventhub.booking.exception.TicketNotFoundException;
+import com.eventhub.booking.exception.TicketStateConflictException;
+import com.eventhub.booking.repository.TicketRepository;
+import com.eventhub.booking.service.impl.TicketServiceImpl;
+import com.eventhub.event.domain.Event;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class TicketServiceTests {
+
+    private TicketRepository ticketRepository;
+    private TicketServiceImpl ticketService;
+    private Ticket activeTicket;
+
+    @BeforeEach
+    void setUp() {
+        ticketRepository = mock(TicketRepository.class);
+        ticketService = new TicketServiceImpl(ticketRepository);
+        LocalDateTime start = LocalDateTime.now().plusDays(3);
+        Event event = new Event("Community Meetup", "Networking", "Vijayawada",
+                start, start.plusHours(2), 30);
+        Booking booking = new Booking(event, "Attendee", "attendee@example.com", 1);
+        activeTicket = new Ticket(booking);
+    }
+
+    @Test
+    void checksInActiveTicket() {
+        when(ticketRepository.findByTicketCodeForUpdate("ticket-code"))
+                .thenReturn(Optional.of(activeTicket));
+
+        TicketResponse response = ticketService.checkIn(" ticket-code ");
+
+        assertThat(response.status()).isEqualTo(TicketStatus.USED);
+        verify(ticketRepository).findByTicketCodeForUpdate("ticket-code");
+    }
+
+    @Test
+    void rejectsRepeatedCheckIn() {
+        activeTicket.markUsed();
+        when(ticketRepository.findByTicketCodeForUpdate("ticket-code"))
+                .thenReturn(Optional.of(activeTicket));
+
+        assertThatThrownBy(() -> ticketService.checkIn("ticket-code"))
+                .isInstanceOf(TicketStateConflictException.class);
+    }
+
+    @Test
+    void rejectsUnknownTicketCode() {
+        when(ticketRepository.findByTicketCodeForUpdate("missing"))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> ticketService.checkIn("missing"))
+                .isInstanceOf(TicketNotFoundException.class);
+    }
+}
