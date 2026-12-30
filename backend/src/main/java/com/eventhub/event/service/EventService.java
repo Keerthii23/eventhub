@@ -30,5 +30,6 @@ public interface EventService {
     EventResponse cancelEvent(Long eventId, String organizerEmail);
     void deleteDraftEvent(Long eventId, String organizerEmail);
     EventResponse duplicateEvent(Long eventId, String organizerEmail);
+    EventResponse duplicateEvent(Long eventId, String organizerEmail, String customTitle);
     OrganizerEventCapacitySummary getOrganizerEventCapacity(Long eventId, String organizerEmail);
 }

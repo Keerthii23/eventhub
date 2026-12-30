@@ -170,11 +170,19 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public EventResponse duplicateEvent(Long eventId, String organizerEmail) {
+        return duplicateEvent(eventId, organizerEmail, null);
+    }
+
+    @Override
+    public EventResponse duplicateEvent(Long eventId, String organizerEmail, String customTitle) {
         Event source = findOwnedEventOrThrow(eventId, organizerEmail);
-        String copiedTitle = source.getTitle();
+        String copiedTitle = StringUtils.hasText(customTitle) ? customTitle.trim() : source.getTitle();
         String suffix = " (Copy)";
-        if (copiedTitle.length() + suffix.length() > 150) {
+        if (!StringUtils.hasText(customTitle) && copiedTitle.length() + suffix.length() > 150) {
             copiedTitle = copiedTitle.substring(0, 150 - suffix.length());
+        }
+        if (!StringUtils.hasText(customTitle)) {
+            copiedTitle += suffix;
         }
         Event copy = new Event(source.getOrganizer(), copiedTitle + suffix,
                 source.getDescription(), source.getVenue(), source.getStartAt(),

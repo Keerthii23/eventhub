@@ -380,3 +380,14 @@ class EventServiceTests {
                 any(), any(), any(), any(), any(), any());
     }
 }
+    @Test
+    void duplicatesOwnedEventWithAnOrganizerProvidedTitle() {
+        when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
+                .thenReturn(Optional.of(ownedEvent));
+        when(eventRepository.save(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var response = eventService.duplicateEvent(7L, ORGANIZER_EMAIL, "  Spring Boot Workshop  ");
+        assertThat(response.title()).isEqualTo("Spring Boot Workshop");
+        assertThat(response.status()).isEqualTo(EventStatus.DRAFT);
+    }
+
+}
