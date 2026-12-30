@@ -65,6 +65,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("organizerEmail") String organizerEmail,
             Pageable pageable);
 
+    long countByEvent_IdAndStatus(Long eventId, BookingStatus status);
+
     @Query("""
             select coalesce(sum(b.quantity), 0)
             from Booking b
