@@ -72,13 +72,46 @@ class EventServiceTests {
         Event event = new Event("Tech Conference", null, "Vijayawada",
                 start, start.plusHours(3), 250);
         event.setStatus(EventStatus.PUBLISHED);
-        when(eventRepository.findByStatus(EventStatus.PUBLISHED, PageRequest.of(0, 10)))
+        when(eventRepository.searchByStatusAndTitleOrVenue(
+                EventStatus.PUBLISHED, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of(event)));
 
         var result = eventService.getPublishedEvents(null, PageRequest.of(0, 10));
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().getFirst().status()).isEqualTo(EventStatus.PUBLISHED);
-        verify(eventRepository).findByStatus(EventStatus.PUBLISHED, PageRequest.of(0, 10));
+        verify(eventRepository).searchByStatusAndTitleOrVenue(
+                EventStatus.PUBLISHED, null, PageRequest.of(0, 10));
+    }
+
+    @Test
+    void trimsSearchTextBeforeSearchingPublishedEventTitlesAndVenues() {
+        LocalDateTime start = LocalDateTime.now().plusDays(4);
+        Event event = new Event("Developer Meetup", null, "Vijayawada",
+                start, start.plusHours(3), 120);
+        event.setStatus(EventStatus.PUBLISHED);
+        when(eventRepository.searchByStatusAndTitleOrVenue(
+                EventStatus.PUBLISHED, "Vijayawada", PageRequest.of(0, 10)))
+                .thenReturn(new PageImpl<>(List.of(event)));
+
+        var result = eventService.getPublishedEvents("  Vijayawada  ", PageRequest.of(0, 10));
+
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getContent().getFirst().venue()).isEqualTo("Vijayawada");
+        verify(eventRepository).searchByStatusAndTitleOrVenue(
+                EventStatus.PUBLISHED, "Vijayawada", PageRequest.of(0, 10));
+    }
+
+    @Test
+    void treatsBlankSearchTextAsNoFilter() {
+        when(eventRepository.searchByStatusAndTitleOrVenue(
+                EventStatus.PUBLISHED, null, PageRequest.of(0, 10)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        var result = eventService.getPublishedEvents("   ", PageRequest.of(0, 10));
+
+        assertThat(result.getContent()).isEmpty();
+        verify(eventRepository).searchByStatusAndTitleOrVenue(
+                EventStatus.PUBLISHED, null, PageRequest.of(0, 10));
     }
 }
