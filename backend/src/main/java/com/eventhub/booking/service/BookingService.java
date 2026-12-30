@@ -1,6 +1,7 @@
 package com.eventhub.booking.service;
 
 import com.eventhub.booking.dto.BookingResponse;
+import com.eventhub.booking.dto.AttendeeBookingExportRow;
 import com.eventhub.booking.dto.CreateBookingRequest;
 import com.eventhub.booking.dto.OrganizerAttendeeExportRow;
 import org.springframework.data.domain.Page;
@@ -12,6 +13,8 @@ public interface BookingService {
     BookingResponse createBooking(CreateBookingRequest request, String authenticatedEmail);
 
     Page<BookingResponse> getMyBookings(String authenticatedEmail, Pageable pageable);
+
+    Page<AttendeeBookingExportRow> exportMyBookings(String authenticatedEmail, Pageable pageable);
 
     Page<BookingResponse> getEventBookings(Long eventId, String organizerEmail, Pageable pageable);
 
