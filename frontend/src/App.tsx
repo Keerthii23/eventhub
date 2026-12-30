@@ -138,6 +138,7 @@ function App() {
   const [cancellingBookingId, setCancellingBookingId] = useState<number | null>(null);
   const [showOrganizerDashboard, setShowOrganizerDashboard] = useState(false);
   const [organizerEvents, setOrganizerEvents] = useState<EventItem[]>([]);
+  const [organizerStatusFilter, setOrganizerStatusFilter] = useState<'ALL' | EventItem['status']>('ALL');
   const [organizerEventsLoading, setOrganizerEventsLoading] = useState(false);
   const [organizerEventsError, setOrganizerEventsError] = useState('');
   const [organizerReloadKey, setOrganizerReloadKey] = useState(0);
@@ -159,6 +160,17 @@ function App() {
   const [organizerAnalytics, setOrganizerAnalytics] = useState<Record<number, OrganizerEventAnalytics>>({});
   const [organizerAnalyticsLoadingId, setOrganizerAnalyticsLoadingId] = useState<number | null>(null);
   const [organizerAnalyticsError, setOrganizerAnalyticsError] = useState('');
+
+  const organizerEventCounts = {
+    total: organizerEvents.length,
+    drafts: organizerEvents.filter((event) => event.status === 'DRAFT').length,
+    published: organizerEvents.filter((event) => event.status === 'PUBLISHED').length,
+    cancelled: organizerEvents.filter((event) => event.status === 'CANCELLED').length,
+    capacity: organizerEvents.reduce((total, event) => total + event.capacity, 0),
+  };
+  const filteredOrganizerEvents = organizerStatusFilter === 'ALL'
+    ? organizerEvents
+    : organizerEvents.filter((event) => event.status === organizerStatusFilter);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -754,6 +766,25 @@ function App() {
               <p className="booking-event-meta">{organizerEvents.length} events in your workspace</p>
               <button className="booking-submit organizer-create-toggle" type="button" onClick={() => { if (organizerFormOpen) { resetOrganizerEventForm(); setOrganizerFormOpen(false); } else { resetOrganizerEventForm(); setOrganizerFormOpen(true); } }}>{organizerFormOpen ? 'Close form' : '＋ Create event'}</button>
             </div>
+            {!organizerEventsLoading && organizerEvents.length > 0 && (
+              <>
+                <div className="organizer-overview-grid" aria-label="Organizer workspace overview">
+                  <div><strong>{organizerEventCounts.total}</strong><span>Total events</span></div>
+                  <div><strong>{organizerEventCounts.published}</strong><span>Published</span></div>
+                  <div><strong>{organizerEventCounts.drafts}</strong><span>Drafts</span></div>
+                  <div><strong>{organizerEventCounts.cancelled}</strong><span>Cancelled</span></div>
+                  <div><strong>{organizerEventCounts.capacity.toLocaleString()}</strong><span>Total capacity</span></div>
+                </div>
+                <div className="organizer-filter-bar" role="group" aria-label="Filter events by status">
+                  {(['ALL', 'PUBLISHED', 'DRAFT', 'CANCELLED'] as const).map((status) => (
+                    <button key={status} type="button" className={organizerStatusFilter === status ? 'organizer-filter-active' : ''} aria-pressed={organizerStatusFilter === status} onClick={() => setOrganizerStatusFilter(status)}>
+                      {status === 'ALL' ? 'All events' : status.charAt(0) + status.slice(1).toLowerCase()}
+                      <span>{status === 'ALL' ? organizerEventCounts.total : organizerEventCounts[status.toLowerCase() as 'drafts' | 'published' | 'cancelled']}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             {organizerEventsError && <p className="booking-error" role="alert">{organizerEventsError}</p>}
             {organizerFormOpen && (
               <form className="booking-form organizer-create-form" onSubmit={handleCreateOrganizerEvent}>
@@ -774,9 +805,10 @@ function App() {
             )}
             {organizerEventsLoading && <div className="booking-history-state">Loading your events…</div>}
             {!organizerEventsLoading && organizerEvents.length === 0 && <div className="booking-history-state"><strong>No events yet</strong><span>Create your first draft event to get started.</span></div>}
-            {!organizerEventsLoading && organizerEvents.length > 0 && (
+            {!organizerEventsLoading && organizerEvents.length > 0 && filteredOrganizerEvents.length === 0 && <div className="booking-history-state"><strong>No {organizerStatusFilter.toLowerCase()} events</strong><span>Choose another status filter to see more of your events.</span></div>}
+            {!organizerEventsLoading && filteredOrganizerEvents.length > 0 && (
               <div className="organizer-event-list">
-                {organizerEvents.map((event) => (
+                {filteredOrganizerEvents.map((event) => (
                   <article className="booking-history-card organizer-event-card" key={event.id}>
                     <div className="booking-history-heading">
                       <div><h3>{event.title}</h3><p>{formatDate(event.startAt)} · {formatTime(event.startAt)} · {event.venue}</p></div>
