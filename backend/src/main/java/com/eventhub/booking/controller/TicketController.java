@@ -1,6 +1,7 @@
 package com.eventhub.booking.controller;
 
 import com.eventhub.booking.dto.CheckInRequest;
+import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.TicketResponse;
 import com.eventhub.booking.service.TicketService;
 import com.eventhub.booking.export.AttendeeTicketCsvExporter;
@@ -17,6 +18,7 @@ import java.util.List;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /** Authenticated endpoint used by event staff to validate attendee admission. */
 @RestController
@@ -32,8 +34,9 @@ public class TicketController {
     @GetMapping("/booking/{bookingId}")
     public List<TicketResponse> getBookingTickets(
             @PathVariable Long bookingId,
-            @AuthenticationPrincipal UserDetails attendee) {
-        return ticketService.getBookingTickets(bookingId, attendee.getUsername());
+            @AuthenticationPrincipal UserDetails attendee,
+            @RequestParam(required = false) TicketStatus status) {
+        return ticketService.getBookingTickets(bookingId, attendee.getUsername(), status);
     }
 
     @GetMapping(value = "/booking/{bookingId}/export", produces = "text/csv")
