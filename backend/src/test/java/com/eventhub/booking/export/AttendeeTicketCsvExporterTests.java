@@ -31,4 +31,14 @@ class AttendeeTicketCsvExporterTests {
 
         assertThat(csv).contains("\"'=cmd\",\"ACTIVE\",\"2026-12-30T09:00\",\"\"");
     }
+    @Test
+    void neutralizesLeadingTabAndCarriageReturnCharacters() {
+        var ticket = new TicketResponse("\\t=1+1", TicketStatus.ACTIVE,
+                LocalDateTime.parse("2026-12-30T09:00:00"), null);
+
+        String csv = new String(AttendeeTicketCsvExporter.export(List.of(ticket)), StandardCharsets.UTF_8);
+
+        assertThat(csv).contains("\"'\\t=1+1\",");
+    }
+
 }
