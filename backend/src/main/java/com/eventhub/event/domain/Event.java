@@ -1,5 +1,6 @@
 package com.eventhub.event.domain;
 
+import com.eventhub.event.exception.EventStateConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -84,6 +85,22 @@ public class Event {
         this.capacity = capacity;
     }
 
+    public void publish() {
+        if (status != EventStatus.DRAFT) {
+            throw new EventStateConflictException(
+                    "Only draft events can be published; current status is " + status);
+        }
+        status = EventStatus.PUBLISHED;
+    }
+
+    public void cancel() {
+        if (status != EventStatus.PUBLISHED) {
+            throw new EventStateConflictException(
+                    "Only published events can be cancelled; current status is " + status);
+        }
+        status = EventStatus.CANCELLED;
+    }
+
     @PrePersist
     void onCreate() {
         LocalDateTime now = LocalDateTime.now();
@@ -160,6 +177,10 @@ public class Event {
         return status;
     }
 
+    /**
+     * Intended for persistence mapping and controlled test setup. Business
+     * transitions should use publish() and cancel().
+     */
     public void setStatus(EventStatus status) {
         this.status = status;
     }
