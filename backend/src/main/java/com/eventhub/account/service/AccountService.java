@@ -9,4 +9,6 @@ public interface AccountService {
     AccountResponse register(RegisterAccountRequest request);
 
     AccountResponse getCurrentAccount(String authenticatedEmail);
+
+    void changePassword(String authenticatedEmail, String currentPassword, String newPassword);
 }

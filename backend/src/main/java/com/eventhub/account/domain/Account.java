@@ -47,6 +47,7 @@ public class Account {
     public String getFullName() { return fullName; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
+    public void changePasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public AccountRole getRole() { return role; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }
