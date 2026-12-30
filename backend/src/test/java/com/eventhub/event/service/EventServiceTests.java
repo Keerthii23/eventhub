@@ -379,3 +379,4 @@ class EventServiceTests {
         verify(eventRepository, never()).searchOrganizerEventsByDateRange(
                 any(), any(), any(), any(), any(), any());
     }
+}
