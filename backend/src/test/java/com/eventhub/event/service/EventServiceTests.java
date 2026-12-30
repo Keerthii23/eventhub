@@ -379,7 +379,7 @@ class EventServiceTests {
         verify(eventRepository, never()).searchOrganizerEventsByDateRange(
                 any(), any(), any(), any(), any(), any());
     }
-}
+
     @Test
     void duplicatesOwnedEventWithAnOrganizerProvidedTitle() {
         when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
