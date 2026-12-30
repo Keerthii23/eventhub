@@ -27,6 +27,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
@@ -341,3 +342,14 @@ class BookingServiceTests {
                 72L, "host@example.com", BookingStatus.CANCELLED, pageable);
     }
 }
+    @Test
+    void rejectsInvalidAttendeeBookingDateRange() {
+        assertThatThrownBy(() -> bookingService.searchMyBookings(
+                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, null,
+                LocalDate.of(2027, 5, 2), LocalDate.of(2027, 5, 1),
+                PageRequest.of(0, 10)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("on or before");
+        verify(bookingRepository, never()).findAttendeeBookingsByDateRange(
+                any(), any(), any(), any(), any());
+    }

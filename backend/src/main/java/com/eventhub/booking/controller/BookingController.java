@@ -32,6 +32,8 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 import java.io.BufferedWriter;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 /** HTTP endpoints for authenticated attendee reservations. */
 @RestController
@@ -58,9 +60,11 @@ public class BookingController {
             @AuthenticationPrincipal UserDetails attendee,
             @RequestParam(required = false) BookingStatus status,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @PageableDefault(size = 10, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return bookingService.searchMyBookings(attendee.getUsername(), status, search, pageable);
+        return bookingService.searchMyBookings(attendee.getUsername(), status, search, fromDate, toDate, pageable);
     }
 
     @GetMapping(value = "/export", produces = "text/csv")

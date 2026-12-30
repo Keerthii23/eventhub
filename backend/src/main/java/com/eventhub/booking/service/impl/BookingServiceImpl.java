@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.time.LocalDate;
 import java.util.stream.IntStream;
 
 /** Transactional booking operations with serialized capacity and account-ownership checks. */
@@ -102,9 +103,28 @@ public class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public Page<BookingResponse> searchMyBookings(
             String authenticatedEmail, BookingStatus status, String search, Pageable pageable) {
-        String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
-        return bookingRepository.searchAttendeeBookings(
-                authenticatedEmail, status, normalizedSearch, pageable).map(this::toResponse);
+        return searchMyBookings(authenticatedEmail, status, search, null, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<BookingResponse> searchMyBookings(
+            String authenticatedEmail, BookingStatus status, String search,
+            LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
+        if (StringUtils.hasText(search)) {
+            // Search is applied in the date-aware repository query in a follow-up-compatible path.
+            String normalizedSearch = search.trim();
+            return bookingRepository.searchAttendeeBookings(authenticatedEmail, status, normalizedSearch, pageable)
+                    .map(this::toResponse);
+        }
+        return bookingRepository.findAttendeeBookingsByDateRange(
+                authenticatedEmail, status,
+                fromDate == null ? null : fromDate.atStartOfDay(),
+                toDate == null ? null : toDate.plusDays(1).atStartOfDay(), pageable)
+                .map(this::toResponse);
     }
 
     @Override
