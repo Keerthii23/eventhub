@@ -59,6 +59,21 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             @Param("eventId") Long eventId,
             @Param("organizerEmail") String organizerEmail);
 
+    @Query("""
+            select ticket
+            from Ticket ticket
+            join fetch ticket.booking booking
+            join booking.event event
+            join event.organizer organizer
+            where event.id = :eventId
+              and ticket.ticketCode = :ticketCode
+              and lower(organizer.email) = lower(:organizerEmail)
+            """)
+    Optional<Ticket> findByEventIdAndTicketCodeAndOrganizerEmail(
+            @Param("eventId") Long eventId,
+            @Param("ticketCode") String ticketCode,
+            @Param("organizerEmail") String organizerEmail);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select ticket from Ticket ticket where ticket.booking.id = :bookingId order by ticket.issuedAt asc")
     List<Ticket> findByBookingIdForUpdate(@Param("bookingId") Long bookingId);
