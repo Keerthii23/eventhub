@@ -3,6 +3,7 @@ package com.eventhub.event.controller;
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.EventResponse;
+import com.eventhub.event.dto.OrganizerEventCapacitySummary;
 import com.eventhub.event.service.EventService;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
