@@ -39,9 +39,8 @@ public final class EventCalendarExporter {
 
     private static String escape(String value) {
         return value.replace("\\\\", "\\\\\\\\")
-                .replace("\\r\\n", "\\\\n")
+                .replace("\\r", "")
                 .replace("\\n", "\\\\n")
-                .replace("\\r", "\\\\n")
                 .replace(",", "\\\\,")
                 .replace(";", "\\\\;");
     }
