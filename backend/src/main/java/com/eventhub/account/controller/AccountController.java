@@ -2,6 +2,7 @@ package com.eventhub.account.controller;
 
 import com.eventhub.account.dto.AccountResponse;
 import com.eventhub.account.dto.RegisterAccountRequest;
+import com.eventhub.account.dto.UpdateProfileRequest;
 import com.eventhub.account.service.AccountService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -29,6 +31,13 @@ public class AccountController {
     @ResponseStatus(HttpStatus.CREATED)
     public AccountResponse register(@Valid @RequestBody RegisterAccountRequest request) {
         return accountService.register(request);
+    }
+
+    @PatchMapping("/me")
+    public AccountResponse updateCurrentAccount(
+            @Valid @RequestBody UpdateProfileRequest request,
+            @AuthenticationPrincipal UserDetails attendee) {
+        return accountService.updateCurrentAccount(attendee.getUsername(), request.fullName());
     }
 
     @GetMapping("/me")
