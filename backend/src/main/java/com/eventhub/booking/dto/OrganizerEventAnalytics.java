@@ -13,6 +13,7 @@ public record OrganizerEventAnalytics(
         long registeredAttendees,
         long activeTickets,
         long checkedInTickets,
-        long remainingCapacity
+        long remainingCapacity,
+        java.math.BigDecimal checkInRatePercentage
 ) {
 }
