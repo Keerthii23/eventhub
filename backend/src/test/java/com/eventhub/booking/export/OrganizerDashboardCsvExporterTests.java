@@ -12,7 +12,7 @@ class OrganizerDashboardCsvExporterTests {
     @Test
     void exportsEveryDashboardMetricWithStableHeadings() {
         OrganizerDashboardSummary summary = new OrganizerDashboardSummary(
-                6, 2, 3, 1, 500, 40, 5, 120, 75, 45, 380);
+                6, 2, 3, 1, 500, 40, 5, 120, 75, 45, 380, java.math.BigDecimal.valueOf(24));
 
         String csv = new String(OrganizerDashboardCsvExporter.export(summary), StandardCharsets.UTF_8);
 
@@ -29,13 +29,13 @@ class OrganizerDashboardCsvExporterTests {
                 "\"Active tickets\",\"75\"",
                 "\"Checked-in tickets\",\"45\"",
                 "\"Remaining capacity\",\"380\"");
-        assertThat(csv.lines()).hasSize(12);
+        assertThat(csv.lines()).hasSize(13);
     }
 
     @Test
     void exportsZeroValuesWithoutDroppingMetrics() {
         OrganizerDashboardSummary summary = new OrganizerDashboardSummary(
-                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, java.math.BigDecimal.ZERO);
 
         String csv = new String(OrganizerDashboardCsvExporter.export(summary), StandardCharsets.UTF_8);
 
