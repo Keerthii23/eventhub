@@ -128,6 +128,35 @@ class EventServiceTests {
     }
 
     @Test
+    void searchesOrganizerEventsByStatusAndNormalizedTextWithoutLeavingOwnerScope() {
+        var pageable = PageRequest.of(0, 10);
+        ownedEvent.setStatus(EventStatus.PUBLISHED);
+        when(eventRepository.searchOrganizerEvents(
+                ORGANIZER_EMAIL, EventStatus.PUBLISHED, "conference", pageable))
+                .thenReturn(new PageImpl<>(List.of(ownedEvent), pageable, 1));
+
+        var response = eventService.searchOrganizerEvents(
+                ORGANIZER_EMAIL, EventStatus.PUBLISHED, "  conference  ", pageable);
+
+        assertThat(response.getContent()).hasSize(1);
+        assertThat(response.getContent().getFirst().title()).isEqualTo("Tech Conference");
+        verify(eventRepository).searchOrganizerEvents(
+                ORGANIZER_EMAIL, EventStatus.PUBLISHED, "conference", pageable);
+    }
+
+    @Test
+    void treatsBlankOrganizerSearchAsNoTextFilter() {
+        var pageable = PageRequest.of(0, 10);
+        when(eventRepository.searchOrganizerEvents(ORGANIZER_EMAIL, null, null, pageable))
+                .thenReturn(new PageImpl<>(List.of(ownedEvent), pageable, 1));
+
+        var response = eventService.searchOrganizerEvents(ORGANIZER_EMAIL, null, "   ", pageable);
+
+        assertThat(response.getContent()).hasSize(1);
+        verify(eventRepository).searchOrganizerEvents(ORGANIZER_EMAIL, null, null, pageable);
+    }
+
+    @Test
     void publishesOnlyAnEventOwnedByTheAuthenticatedOrganizer() {
         when(eventRepository.findByIdAndOrganizerEmailForUpdate(7L, ORGANIZER_EMAIL))
                 .thenReturn(Optional.of(ownedEvent));
