@@ -354,4 +354,25 @@ class BookingServiceTests {
         verify(bookingRepository, never()).findAttendeeBookingsByDateRange(
                 any(), any(), any(), any(), any());
     }
+    @Test
+    void summarizesOnlyTheAuthenticatedAttendeesBookingsAndSeats() {
+        when(bookingRepository.countByAttendeeEmailAndStatus(ATTENDEE_EMAIL, BookingStatus.CONFIRMED))
+                .thenReturn(3L);
+        when(bookingRepository.countByAttendeeEmailAndStatus(ATTENDEE_EMAIL, BookingStatus.CANCELLED))
+                .thenReturn(2L);
+        when(bookingRepository.sumQuantityByAttendeeEmailAndStatus(ATTENDEE_EMAIL, BookingStatus.CONFIRMED))
+                .thenReturn(7L);
+        when(bookingRepository.sumQuantityByAttendeeEmailAndStatus(ATTENDEE_EMAIL, BookingStatus.CANCELLED))
+                .thenReturn(4L);
+
+        var summary = bookingService.getMyBookingSummary(ATTENDEE_EMAIL);
+
+        assertThat(summary.confirmedBookings()).isEqualTo(3L);
+        assertThat(summary.cancelledBookings()).isEqualTo(2L);
+        assertThat(summary.totalBookings()).isEqualTo(5L);
+        assertThat(summary.confirmedSeats()).isEqualTo(7L);
+        assertThat(summary.cancelledSeats()).isEqualTo(4L);
+        verify(bookingRepository).countByAttendeeEmailAndStatus(ATTENDEE_EMAIL, BookingStatus.CONFIRMED);
+    }
+
 }
