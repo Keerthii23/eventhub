@@ -9,6 +9,7 @@ import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.export.EventCalendarExporter;
 import com.eventhub.event.export.OrganizerEventCsvExporter;
 import com.eventhub.event.service.EventService;
+import com.eventhub.event.support.EventPageablePolicy;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.data.domain.Page;
@@ -59,13 +60,13 @@ public class EventController {
             @RequestParam(required = false) Integer minCapacity,
             @RequestParam(required = false) Integer maxCapacity,
             @PageableDefault(size = 20, sort = "startAt") Pageable pageable) {
-        return eventService.getPublishedEvents(search, fromDate, toDate, minCapacity, maxCapacity, pageable);
+        return eventService.getPublishedEvents(search, fromDate, toDate, minCapacity, maxCapacity, EventPageablePolicy.limit(pageable));
     }
 
     @GetMapping("/upcoming")
     public Page<EventResponse> getUpcomingEvents(
             @PageableDefault(size = 20, sort = "startAt") Pageable pageable) {
-        return eventService.getUpcomingEvents(java.time.LocalDateTime.now(), pageable);
+        return eventService.getUpcomingEvents(java.time.LocalDateTime.now(), EventPageablePolicy.limit(pageable));
     }
 
     @GetMapping("/mine")
@@ -77,7 +78,8 @@ public class EventController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @PageableDefault(size = 10, sort = "startAt") Pageable pageable) {
         return eventService.searchOrganizerEvents(
-                organizer.getUsername(), status, search, fromDate, toDate, pageable);
+                organizer.getUsername(), status, search, fromDate, toDate,
+                EventPageablePolicy.limit(pageable));
     }
 
     @GetMapping(value = "/mine/export", produces = "text/csv")
