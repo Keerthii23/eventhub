@@ -1073,13 +1073,20 @@ function App() {
               </button>
             </div>
             {bookingHistoryExportError && <p className="booking-error" role="alert">{bookingHistoryExportError}</p>}
+            <div className="booking-history-filters" role="group" aria-label="Filter bookings by status">
+              {(['ALL', 'CONFIRMED', 'CANCELLED'] as const).map((status) => (
+                <button key={status} type="button" className={bookingHistoryStatus === status ? 'booking-history-filter-active' : ''} aria-pressed={bookingHistoryStatus === status} onClick={() => { setBookingHistoryStatus(status); setBookingsPage(0); }}>
+                  {status === 'ALL' ? 'All bookings' : status.charAt(0) + status.slice(1).toLowerCase()}
+                </button>
+              ))}
+            </div>
 
             {bookingsLoading && <div className="booking-history-state" aria-live="polite">Loading your bookings…</div>}
             {!bookingsLoading && bookingsError && <p className="booking-error" role="alert">{bookingsError}</p>}
             {!bookingsLoading && !bookingsError && bookings.length === 0 && (
               <div className="booking-history-state">
-                <strong>No bookings yet</strong>
-                <span>Your confirmed event reservations will appear here.</span>
+                <strong>{bookingHistoryStatus === 'ALL' ? 'No bookings yet' : 'No ' + bookingHistoryStatus.toLowerCase() + ' bookings'}</strong>
+                <span>{bookingHistoryStatus === 'ALL' ? 'Your event reservations will appear here.' : 'Choose another status to view your other reservations.'}</span>
               </div>
             )}
             {!bookingsLoading && bookings.length > 0 && (
