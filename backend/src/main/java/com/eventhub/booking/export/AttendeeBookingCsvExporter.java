@@ -11,7 +11,7 @@ import java.util.List;
 public final class AttendeeBookingCsvExporter {
 
     private static final List<String> HEADERS = List.of(
-            "booking_reference", "event_title", "ticket_quantity", "booking_status", "booked_at");
+            "booking_reference", "event_title", "event_venue", "event_start_at", "ticket_quantity", "booking_status", "booked_at");
 
     private AttendeeBookingCsvExporter() {
     }
@@ -36,6 +36,8 @@ public final class AttendeeBookingCsvExporter {
             appendRow(writer, List.of(
                     row.bookingReference(),
                     row.eventTitle(),
+                    row.eventVenue(),
+                    row.eventStartAt() == null ? "" : row.eventStartAt().toString(),
                     Integer.toString(row.quantity()),
                     row.status().name(),
                     row.bookedAt().toString()));

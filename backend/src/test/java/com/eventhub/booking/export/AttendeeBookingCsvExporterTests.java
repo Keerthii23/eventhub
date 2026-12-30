@@ -16,7 +16,8 @@ class AttendeeBookingCsvExporterTests {
     void exportsBookingSummaryFieldsWithoutTicketSecrets() {
         var row = new AttendeeBookingExportRow(
                 "ref-001", "Developer Summit", 2, BookingStatus.CONFIRMED,
-                LocalDateTime.parse("2026-12-30T10:15:00"));
+                LocalDateTime.parse("2026-12-30T10:15:00"), "Vijayawada Convention Centre",
+                LocalDateTime.parse("2027-01-15T09:00:00"));
 
         String csv = new String(AttendeeBookingCsvExporter.export(List.of(row)), StandardCharsets.UTF_8);
 

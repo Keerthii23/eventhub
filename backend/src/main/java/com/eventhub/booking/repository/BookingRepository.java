@@ -120,7 +120,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                 booking.event.title,
                 booking.quantity,
                 booking.status,
-                booking.bookedAt)
+                booking.bookedAt,
+                booking.event.venue,
+                booking.event.startAt)
             from Booking booking
             join booking.account account
             where lower(account.email) = lower(:attendeeEmail)
