@@ -52,7 +52,8 @@ public class OrganizerBookingController {
     @GetMapping(value = "/export", produces = "text/csv")
     public ResponseEntity<StreamingResponseBody> exportEventAttendees(
             @PathVariable Long eventId,
-            @AuthenticationPrincipal UserDetails organizer) {
+            @AuthenticationPrincipal UserDetails organizer,
+            @RequestParam(required = false) BookingStatus status) {
         StreamingResponseBody stream = output -> {
             try (BufferedWriter writer = new BufferedWriter(
                     new OutputStreamWriter(output, StandardCharsets.UTF_8))) {
@@ -64,7 +65,7 @@ public class OrganizerBookingController {
                 do {
                     Pageable pageable = PageRequest.of(pageNumber, EXPORT_PAGE_SIZE,
                             Sort.by(Sort.Direction.DESC, "bookedAt"));
-                    page = bookingService.exportEventAttendees(eventId, organizer.getUsername(), pageable);
+                    page = bookingService.exportEventAttendees(eventId, organizer.getUsername(), status, pageable);
                     for (OrganizerAttendeeExportRow row : page.getContent()) {
                         writeCsvRow(writer, row);
                     }

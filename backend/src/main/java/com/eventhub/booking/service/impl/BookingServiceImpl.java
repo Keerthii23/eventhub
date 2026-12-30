@@ -143,8 +143,15 @@ public class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public Page<OrganizerAttendeeExportRow> exportEventAttendees(
             Long eventId, String organizerEmail, Pageable pageable) {
+        return exportEventAttendees(eventId, organizerEmail, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrganizerAttendeeExportRow> exportEventAttendees(
+            Long eventId, String organizerEmail, BookingStatus status, Pageable pageable) {
         return bookingRepository.findAttendeeExportRowsByEventIdAndOrganizerEmail(
-                eventId, organizerEmail, pageable);
+                eventId, organizerEmail, status, pageable);
     }
 
     @Override

@@ -17,6 +17,8 @@ import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
+    boolean existsByEvent_Id(Long eventId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select booking from Booking booking where booking.id = :bookingId")
     Optional<Booking> findByIdForUpdate(@Param("bookingId") Long bookingId);
@@ -158,10 +160,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             join event.organizer organizer
             where event.id = :eventId
               and lower(organizer.email) = lower(:organizerEmail)
+              and (:status is null or booking.status = :status)
             """)
     Page<OrganizerAttendeeExportRow> findAttendeeExportRowsByEventIdAndOrganizerEmail(
             @Param("eventId") Long eventId,
             @Param("organizerEmail") String organizerEmail,
+            @Param("status") BookingStatus status,
             Pageable pageable);
 
     @Query("""

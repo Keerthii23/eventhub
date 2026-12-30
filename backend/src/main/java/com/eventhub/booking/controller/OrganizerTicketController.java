@@ -25,6 +25,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import java.io.BufferedWriter;
 import java.io.OutputStreamWriter;
@@ -45,10 +48,17 @@ public class OrganizerTicketController {
     public Page<OrganizerTicketCheckInRow> getCheckInHistory(
             @PathVariable Long eventId,
             @AuthenticationPrincipal UserDetails organizer,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @PageableDefault(size = 25, sort = "checkedInAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
         return ticketService.getEventCheckInHistory(
-                eventId, organizer.getUsername(), pageable);
+                eventId, organizer.getUsername(),
+                fromDate == null ? null : fromDate.atStartOfDay(),
+                toDate == null ? null : toDate.plusDays(1).atStartOfDay(), pageable);
     }
 
     @GetMapping("/check-in-summary")
