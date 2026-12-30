@@ -3,6 +3,7 @@ package com.eventhub.booking.service.impl;
 import com.eventhub.booking.domain.Ticket;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.OrganizerTicketCheckInSummary;
+import com.eventhub.booking.dto.OrganizerTicketExportRow;
 import com.eventhub.booking.dto.TicketResponse;
 import com.eventhub.booking.exception.TicketNotFoundException;
 import com.eventhub.booking.exception.TicketStateConflictException;
@@ -10,6 +11,8 @@ import com.eventhub.booking.repository.TicketRepository;
 import com.eventhub.booking.service.TicketService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @Transactional
@@ -45,5 +48,21 @@ public class TicketServiceImpl implements TicketService {
         long voided = ticketRepository.countByEventIdAndOrganizerEmailAndStatus(
                 eventId, organizerEmail, TicketStatus.VOID);
         return new OrganizerTicketCheckInSummary(eventId, active, checkedIn, voided);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrganizerTicketExportRow> getEventTicketManifest(Long eventId, String organizerEmail) {
+        return ticketRepository.findManifestByEventIdAndOrganizerEmail(eventId, organizerEmail)
+                .stream()
+                .map(ticket -> new OrganizerTicketExportRow(
+                        ticket.getTicketCode(),
+                        ticket.getBooking().getBookingReference(),
+                        ticket.getBooking().getAttendeeName(),
+                        ticket.getBooking().getAttendeeEmail(),
+                        ticket.getStatus(),
+                        ticket.getIssuedAt(),
+                        ticket.getCheckedInAt()))
+                .toList();
     }
 }
