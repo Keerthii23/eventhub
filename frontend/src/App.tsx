@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import './app.css';
 
 type EventItem = {
@@ -52,6 +53,7 @@ function App() {
   const [totalEvents, setTotalEvents] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -89,7 +91,7 @@ function App() {
 
     void loadEvents();
     return () => controller.abort();
-  }, [page, search]);
+  }, [page, search, reloadKey]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -164,7 +166,7 @@ function App() {
             <span className="state-icon" aria-hidden="true">!</span>
             <h3>We hit a small snag</h3>
             <p>{error}</p>
-            <button className="text-button" type="button" onClick={() => setSearch((current) => current)}>Try again</button>
+            <button className="text-button" type="button" onClick={() => setReloadKey((current) => current + 1)}>Try again</button>
           </div>
         )}
 
