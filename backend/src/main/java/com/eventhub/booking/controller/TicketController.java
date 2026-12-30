@@ -55,9 +55,10 @@ public class TicketController {
     @GetMapping(value = "/booking/{bookingId}/export", produces = "text/csv")
     public ResponseEntity<byte[]> exportBookingTickets(
             @PathVariable Long bookingId,
-            @AuthenticationPrincipal UserDetails attendee) {
+            @AuthenticationPrincipal UserDetails attendee,
+            @RequestParam(required = false) TicketStatus status) {
         byte[] csv = AttendeeTicketCsvExporter.export(
-                ticketService.getBookingTickets(bookingId, attendee.getUsername()));
+                ticketService.getBookingTickets(bookingId, attendee.getUsername(), status));
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
