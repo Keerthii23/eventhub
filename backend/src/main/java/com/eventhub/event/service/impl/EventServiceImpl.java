@@ -184,7 +184,7 @@ public class EventServiceImpl implements EventService {
         if (!StringUtils.hasText(customTitle)) {
             copiedTitle += suffix;
         }
-        Event copy = new Event(source.getOrganizer(), copiedTitle + suffix,
+        Event copy = new Event(source.getOrganizer(), copiedTitle,
                 source.getDescription(), source.getVenue(), source.getStartAt(),
                 source.getEndAt(), source.getCapacity());
         return eventMapper.toResponse(eventRepository.save(copy));
