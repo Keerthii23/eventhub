@@ -15,6 +15,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByBookingIdOrderByIssuedAtAsc(Long bookingId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select ticket from Ticket ticket where ticket.booking.id = :bookingId order by ticket.issuedAt asc")
+    List<Ticket> findByBookingIdForUpdate(@Param("bookingId") Long bookingId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select ticket from Ticket ticket where ticket.ticketCode = :ticketCode")
     Optional<Ticket> findByTicketCodeForUpdate(@Param("ticketCode") String ticketCode);
 }
