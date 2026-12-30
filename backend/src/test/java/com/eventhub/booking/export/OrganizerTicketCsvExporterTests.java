@@ -33,4 +33,20 @@ class OrganizerTicketCsvExporterTests {
         String csv = new String(OrganizerTicketCsvExporter.export(List.of()), StandardCharsets.UTF_8);
         assertThat(csv.lines()).hasSize(1);
     }
+
+    @Test
+    void neutralizesFormulaCellsAfterLeadingWhitespaceAndControlCharacters() {
+        var spacedFormula = new OrganizerTicketExportRow("ticket-111", "booking-111", "  =SUM(1,1)",
+                "attendee@example.com", TicketStatus.ACTIVE,
+                LocalDateTime.of(2026, 12, 30, 9, 0), null);
+        var tabPrefixedFormula = new OrganizerTicketExportRow("ticket-222", "booking-222", "Attendee",
+                "\\t+cmd@example.com", TicketStatus.ACTIVE,
+                LocalDateTime.of(2026, 12, 30, 9, 5), null);
+
+        String csv = new String(OrganizerTicketCsvExporter.export(
+                List.of(spacedFormula, tabPrefixedFormula)), StandardCharsets.UTF_8);
+
+        assertThat(csv).contains("\"'  =SUM(1,1)\"");
+        assertThat(csv).contains("\"'\\t+cmd@example.com\"");
+    }
 }
