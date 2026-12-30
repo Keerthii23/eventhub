@@ -32,6 +32,7 @@ type BookingConfirmation = {
 
 type BookingRecord = BookingConfirmation & {
   id: number;
+  attendeeName: string;
   attendeeEmail: string;
   status: 'CONFIRMED' | 'CANCELLED';
   bookedAt: string;
