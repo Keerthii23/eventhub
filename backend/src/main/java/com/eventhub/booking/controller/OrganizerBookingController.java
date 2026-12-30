@@ -94,6 +94,11 @@ public class OrganizerBookingController {
 
     private static String csv(String value) {
         String safeValue = value == null ? "" : value;
+        String firstMeaningfulCharacter = safeValue.stripLeading();
+        if (!firstMeaningfulCharacter.isEmpty()
+                && "=+-@".indexOf(firstMeaningfulCharacter.charAt(0)) >= 0) {
+            safeValue = "'" + safeValue;
+        }
         return "\"" + safeValue.replace("\"", "\"\"") + "\"";
     }
 }
