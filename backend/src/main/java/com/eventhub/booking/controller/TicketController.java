@@ -3,6 +3,7 @@ package com.eventhub.booking.controller;
 import com.eventhub.booking.dto.CheckInRequest;
 import com.eventhub.booking.domain.TicketStatus;
 import com.eventhub.booking.dto.TicketResponse;
+import com.eventhub.booking.dto.AttendeeTicketStatusSummary;
 import com.eventhub.booking.service.TicketService;
 import com.eventhub.booking.export.AttendeeTicketCsvExporter;
 import org.springframework.http.HttpHeaders;
@@ -40,6 +41,17 @@ public class TicketController {
             @AuthenticationPrincipal UserDetails attendee,
             @RequestParam(required = false) TicketStatus status) {
         return ticketService.getBookingTickets(bookingId, attendee.getUsername(), status);
+    }
+
+    @GetMapping("/booking/{bookingId}/summary")
+    public AttendeeTicketStatusSummary getBookingTicketSummary(
+            @PathVariable Long bookingId,
+            @AuthenticationPrincipal UserDetails attendee) {
+        List<TicketResponse> tickets = ticketService.getBookingTickets(bookingId, attendee.getUsername());
+        long active = tickets.stream().filter(ticket -> ticket.status() == TicketStatus.ACTIVE).count();
+        long used = tickets.stream().filter(ticket -> ticket.status() == TicketStatus.USED).count();
+        long voided = tickets.stream().filter(ticket -> ticket.status() == TicketStatus.VOID).count();
+        return new AttendeeTicketStatusSummary(bookingId, tickets.size(), active, used, voided);
     }
 
     @GetMapping("/booking/{bookingId}/page")

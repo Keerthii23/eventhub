@@ -36,4 +36,27 @@ class TicketControllerTests {
                 .contains("booking-42-tickets.csv");
         verify(ticketService).getBookingTickets(42L, "attendee@example.com", TicketStatus.USED);
     }
+
+    @Test
+    void summarizesTicketStatusesForAuthenticatedAttendeeBooking() {
+        var attendee = User.withUsername("attendee@example.com").password("unused").roles("ATTENDEE").build();
+        var active = new TicketResponse("T-ACTIVE", TicketStatus.ACTIVE,
+                LocalDateTime.of(2026, 12, 30, 9, 0), null);
+        var used = new TicketResponse("T-USED", TicketStatus.USED,
+                LocalDateTime.of(2026, 12, 30, 9, 5),
+                LocalDateTime.of(2026, 12, 30, 10, 0));
+        var voided = new TicketResponse("T-VOID", TicketStatus.VOID,
+                LocalDateTime.of(2026, 12, 30, 9, 10), null);
+        when(ticketService.getBookingTickets(42L, "attendee@example.com"))
+                .thenReturn(List.of(active, used, voided, active));
+
+        var summary = controller.getBookingTicketSummary(42L, attendee);
+
+        assertThat(summary.bookingId()).isEqualTo(42L);
+        assertThat(summary.totalTickets()).isEqualTo(4);
+        assertThat(summary.activeTickets()).isEqualTo(2);
+        assertThat(summary.usedTickets()).isEqualTo(1);
+        assertThat(summary.voidTickets()).isEqualTo(1);
+        verify(ticketService).getBookingTickets(42L, "attendee@example.com");
+    }
 }
