@@ -4,6 +4,7 @@ import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.EventResponse;
 import com.eventhub.event.dto.UpdateEventRequest;
+import com.eventhub.event.export.EventCalendarExporter;
 import com.eventhub.event.service.EventService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -63,6 +64,17 @@ public class EventController {
             @RequestParam(required = false) String search,
             @PageableDefault(size = 10, sort = "startAt") Pageable pageable) {
         return eventService.searchOrganizerEvents(organizer.getUsername(), status, search, pageable);
+    }
+
+    @GetMapping(value = "/{eventId}/calendar", produces = "text/calendar")
+    public ResponseEntity<String> downloadEventCalendar(@PathVariable Long eventId) {
+        EventResponse event = eventService.getEvent(eventId);
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "calendar", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"event-" + eventId + ".ics\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(EventCalendarExporter.toCalendar(event));
     }
 
     @GetMapping("/{eventId}")
