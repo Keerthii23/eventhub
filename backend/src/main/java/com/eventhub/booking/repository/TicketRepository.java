@@ -145,7 +145,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             join booking.event event
             join event.organizer organizer
             where event.id = :eventId
-              and ticket.ticketCode = :ticketCode
+              and lower(ticket.ticketCode) = lower(:ticketCode)
               and lower(organizer.email) = lower(:organizerEmail)
             """)
     Optional<Ticket> findByEventIdAndTicketCodeAndOrganizerEmail(
