@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.time.LocalDate;
 import java.util.stream.IntStream;
 
 /** Transactional booking operations with serialized capacity and account-ownership checks. */
@@ -152,6 +153,19 @@ public class BookingServiceImpl implements BookingService {
             Long eventId, String organizerEmail, BookingStatus status, Pageable pageable) {
         return bookingRepository.findAttendeeExportRowsByEventIdAndOrganizerEmail(
                 eventId, organizerEmail, status, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrganizerAttendeeExportRow> exportEventAttendees(
+            Long eventId, String organizerEmail, BookingStatus status,
+            LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("The start date must be on or before the end date.");
+        }
+        return bookingRepository.findAttendeeExportRowsByDateRange(eventId, organizerEmail, status,
+                fromDate == null ? null : fromDate.atStartOfDay(),
+                toDate == null ? null : toDate.plusDays(1).atStartOfDay(), pageable);
     }
 
     @Override

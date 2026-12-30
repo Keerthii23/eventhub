@@ -5,6 +5,7 @@ import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.dto.AttendeeBookingExportRow;
 import com.eventhub.booking.dto.CreateBookingRequest;
 import com.eventhub.booking.dto.OrganizerAttendeeExportRow;
+import java.time.LocalDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -32,6 +33,9 @@ public interface BookingService {
     Page<OrganizerAttendeeExportRow> exportEventAttendees(Long eventId, String organizerEmail, Pageable pageable);
     Page<OrganizerAttendeeExportRow> exportEventAttendees(
             Long eventId, String organizerEmail, BookingStatus status, Pageable pageable);
+    Page<OrganizerAttendeeExportRow> exportEventAttendees(
+            Long eventId, String organizerEmail, BookingStatus status,
+            LocalDate fromDate, LocalDate toDate, Pageable pageable);
 
     BookingResponse getBooking(Long bookingId, String authenticatedEmail);
 
