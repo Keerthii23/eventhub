@@ -4,6 +4,7 @@ import com.eventhub.booking.dto.BookingResponse;
 import com.eventhub.booking.domain.BookingStatus;
 import com.eventhub.booking.dto.OrganizerAttendeeExportRow;
 import com.eventhub.booking.service.BookingService;
+import com.eventhub.booking.support.BookingPageablePolicy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -51,7 +52,8 @@ public class OrganizerBookingController {
             @PageableDefault(size = 20, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return bookingService.searchEventBookings(
-                eventId, organizer.getUsername(), status, search, fromDate, toDate, pageable);
+                eventId, organizer.getUsername(), status, search, fromDate, toDate,
+                BookingPageablePolicy.limit(pageable));
     }
 
     @GetMapping(value = "/export", produces = "text/csv")
