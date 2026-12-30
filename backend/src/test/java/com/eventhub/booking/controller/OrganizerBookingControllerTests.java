@@ -83,7 +83,7 @@ class OrganizerBookingControllerTests {
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
         OrganizerBookingController controller = new OrganizerBookingController(bookingService);
 
-        var response = controller.exportEventAttendees(72L, organizer, BookingStatus.CANCELLED);
+        var response = controller.exportEventAttendees(72L, organizer, BookingStatus.CANCELLED, null, null);
         response.getBody().writeTo(new ByteArrayOutputStream());
 
         verify(bookingService).exportEventAttendees(
