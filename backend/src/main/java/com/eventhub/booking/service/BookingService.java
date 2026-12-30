@@ -12,6 +12,8 @@ public interface BookingService {
 
     Page<BookingResponse> getMyBookings(String authenticatedEmail, Pageable pageable);
 
+    Page<BookingResponse> getEventBookings(Long eventId, String organizerEmail, Pageable pageable);
+
     BookingResponse getBooking(Long bookingId, String authenticatedEmail);
 
     BookingResponse cancelBooking(Long bookingId, String authenticatedEmail);
