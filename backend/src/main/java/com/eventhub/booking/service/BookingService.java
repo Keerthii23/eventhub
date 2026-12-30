@@ -26,6 +26,9 @@ public interface BookingService {
     Page<BookingResponse> getEventBookings(
             Long eventId, String organizerEmail, BookingStatus status, Pageable pageable);
 
+    Page<BookingResponse> searchEventBookings(
+            Long eventId, String organizerEmail, BookingStatus status, String search, Pageable pageable);
+
     Page<OrganizerAttendeeExportRow> exportEventAttendees(Long eventId, String organizerEmail, Pageable pageable);
 
     BookingResponse getBooking(Long bookingId, String authenticatedEmail);
