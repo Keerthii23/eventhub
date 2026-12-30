@@ -110,7 +110,7 @@ class EventRepositoryTests {
         var results = eventRepository.searchPublishedEventsByDateRange(
                 EventStatus.PUBLISHED, null,
                 LocalDateTime.of(2027, 1, 1, 0, 0),
-                LocalDateTime.of(2027, 2, 1, 0, 0),
+                LocalDateTime.of(2027, 2, 1, 0, 0), null, null,
                 org.springframework.data.domain.PageRequest.of(0, 10));
 
         assertThat(results.getContent())
