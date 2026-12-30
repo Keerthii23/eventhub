@@ -138,5 +138,27 @@ class TicketServiceTests {
                 99L, "unknown-code", "other@example.com"))
                 .isInstanceOf(TicketNotFoundException.class);
     }
-}
+    @Test
+    void returnsBookingTicketsOnlyWithinAuthenticatedAttendeeScope() {
+        String attendeeEmail = "attendee@example.com";
+        when(ticketRepository.findByBookingIdAndAttendeeEmail(77L, attendeeEmail))
+                .thenReturn(java.util.List.of(activeTicket));
 
+        var tickets = ticketService.getBookingTickets(77L, attendeeEmail);
+
+        assertThat(tickets).hasSize(1);
+        assertThat(tickets.get(0).ticketCode()).isEqualTo(activeTicket.getTicketCode());
+        assertThat(tickets.get(0).status()).isEqualTo(TicketStatus.ACTIVE);
+        verify(ticketRepository).findByBookingIdAndAttendeeEmail(77L, attendeeEmail);
+    }
+
+    @Test
+    void returnsNoTicketsWhenBookingIsNotOwnedByAttendee() {
+        when(ticketRepository.findByBookingIdAndAttendeeEmail(88L, "other@example.com"))
+                .thenReturn(java.util.List.of());
+
+        assertThat(ticketService.getBookingTickets(88L, "other@example.com")).isEmpty();
+        verify(ticketRepository).findByBookingIdAndAttendeeEmail(88L, "other@example.com");
+    }
+
+}

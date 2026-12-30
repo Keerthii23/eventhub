@@ -30,6 +30,19 @@ public class TicketServiceImpl implements TicketService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<TicketResponse> getBookingTickets(Long bookingId, String attendeeEmail) {
+        return ticketRepository.findByBookingIdAndAttendeeEmail(bookingId, attendeeEmail)
+                .stream()
+                .map(ticket -> new TicketResponse(
+                        ticket.getTicketCode(),
+                        ticket.getStatus(),
+                        ticket.getIssuedAt(),
+                        ticket.getCheckedInAt()))
+                .toList();
+    }
+
+    @Override
     public TicketResponse checkIn(String ticketCode, String organizerEmail) {
         String normalizedCode = ticketCode.trim();
         Ticket ticket = ticketRepository.findByTicketCodeAndOrganizerEmailForUpdate(

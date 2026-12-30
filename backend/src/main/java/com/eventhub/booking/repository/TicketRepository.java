@@ -16,6 +16,19 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     List<Ticket> findByBookingIdOrderByIssuedAtAsc(Long bookingId);
 
+    @Query("""
+            select ticket
+            from Ticket ticket
+            join fetch ticket.booking booking
+            join booking.account account
+            where booking.id = :bookingId
+              and lower(account.email) = lower(:attendeeEmail)
+            order by ticket.issuedAt asc, ticket.id asc
+            """)
+    List<Ticket> findByBookingIdAndAttendeeEmail(
+            @Param("bookingId") Long bookingId,
+            @Param("attendeeEmail") String attendeeEmail);
+
     long countByBooking_Event_IdAndStatus(Long eventId, TicketStatus status);
 
     @Query("""

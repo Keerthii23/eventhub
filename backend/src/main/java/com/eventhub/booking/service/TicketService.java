@@ -15,6 +15,8 @@ import java.util.List;
 public interface TicketService {
     TicketResponse checkIn(String ticketCode, String organizerEmail);
 
+    List<TicketResponse> getBookingTickets(Long bookingId, String attendeeEmail);
+
     OrganizerTicketCheckInSummary getEventCheckInSummary(Long eventId, String organizerEmail);
 
     List<OrganizerTicketExportRow> getEventTicketManifest(Long eventId, String organizerEmail);
