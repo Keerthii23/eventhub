@@ -1,5 +1,6 @@
 package com.eventhub.booking.domain;
 
+import com.eventhub.booking.exception.BookingStateConflictException;
 import com.eventhub.event.domain.Event;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -88,7 +89,7 @@ public class Booking {
 
     public void cancel() {
         if (status != BookingStatus.CONFIRMED) {
-            throw new IllegalStateException("Only confirmed bookings can be cancelled");
+            throw new BookingStateConflictException("Only confirmed bookings can be cancelled");
         }
         status = BookingStatus.CANCELLED;
     }
