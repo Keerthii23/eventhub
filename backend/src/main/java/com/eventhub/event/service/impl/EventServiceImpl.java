@@ -11,6 +11,7 @@ import com.eventhub.event.domain.Event;
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.EventResponse;
+import com.eventhub.event.dto.EventAvailabilityResponse;
 import com.eventhub.event.dto.OrganizerEventCapacitySummary;
 import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.exception.EventNotFoundException;
@@ -64,6 +65,18 @@ public class EventServiceImpl implements EventService {
         }
         eventMapper.updateEntity(event, request);
         return eventMapper.toResponse(eventRepository.save(event));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EventAvailabilityResponse getEventAvailability(Long eventId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        long confirmedSeats = bookingRepository.sumQuantityByEventAndStatuses(
+                eventId, java.util.List.of(BookingStatus.CONFIRMED));
+        long availableSeats = Math.max(0L, (long) event.getCapacity() - confirmedSeats);
+        return new EventAvailabilityResponse(
+                event.getId(), event.getCapacity(), confirmedSeats, availableSeats, event.getStatus());
     }
 
     @Override

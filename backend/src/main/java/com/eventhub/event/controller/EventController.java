@@ -3,6 +3,7 @@ package com.eventhub.event.controller;
 import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.EventResponse;
+import com.eventhub.event.dto.EventAvailabilityResponse;
 import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.service.EventService;
 import jakarta.validation.Valid;
@@ -59,6 +60,11 @@ public class EventController {
             @RequestParam(required = false) String search,
             @PageableDefault(size = 10, sort = "startAt") Pageable pageable) {
         return eventService.searchOrganizerEvents(organizer.getUsername(), status, search, pageable);
+    }
+
+    @GetMapping("/{eventId}/availability")
+    public EventAvailabilityResponse getEventAvailability(@PathVariable Long eventId) {
+        return eventService.getEventAvailability(eventId);
     }
 
     @GetMapping("/{eventId}")

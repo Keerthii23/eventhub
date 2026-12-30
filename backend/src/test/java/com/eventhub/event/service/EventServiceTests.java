@@ -279,6 +279,41 @@ class EventServiceTests {
         verify(bookingRepository, never()).sumQuantityByEventAndStatuses(
                 org.mockito.ArgumentMatchers.eq(7L), any());
     }
+    @Test
+    void calculatesPublicEventAvailabilityFromConfirmedBookingQuantity() {
+        when(eventRepository.findById(51L)).thenReturn(Optional.of(ownedEvent));
+        when(bookingRepository.sumQuantityByEventAndStatuses(
+                51L, List.of(BookingStatus.CONFIRMED))).thenReturn(120L);
+
+        var availability = eventService.getEventAvailability(51L);
+
+        assertThat(availability.capacity()).isEqualTo(250);
+        assertThat(availability.confirmedSeats()).isEqualTo(120L);
+        assertThat(availability.availableSeats()).isEqualTo(130L);
+        assertThat(availability.status()).isEqualTo(EventStatus.DRAFT);
+    }
+
+    @Test
+    void neverReportsNegativeAvailabilityWhenCapacityIsAlreadyExceeded() {
+        ownedEvent.setCapacity(100);
+        when(eventRepository.findById(52L)).thenReturn(Optional.of(ownedEvent));
+        when(bookingRepository.sumQuantityByEventAndStatuses(
+                52L, List.of(BookingStatus.CONFIRMED))).thenReturn(115L);
+
+        var availability = eventService.getEventAvailability(52L);
+
+        assertThat(availability.availableSeats()).isZero();
+        assertThat(availability.confirmedSeats()).isEqualTo(115L);
+    }
+
+    @Test
+    void reportsMissingEventWhenAvailabilityIsRequestedForUnknownId() {
+        when(eventRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> eventService.getEventAvailability(999L))
+                .isInstanceOf(EventNotFoundException.class);
+        verify(bookingRepository, never()).sumQuantityByEventAndStatuses(
+                org.mockito.ArgumentMatchers.eq(999L), any());
+    }
+
 }
-
-
