@@ -40,6 +40,13 @@ public class EventController {
         return eventService.getPublishedEvents(search, pageable);
     }
 
+    @GetMapping("/mine")
+    public Page<EventResponse> getMyEvents(
+            @AuthenticationPrincipal UserDetails organizer,
+            @PageableDefault(size = 10, sort = "startAt") Pageable pageable) {
+        return eventService.getOrganizerEvents(organizer.getUsername(), pageable);
+    }
+
     @GetMapping("/{eventId}")
     public EventResponse getEvent(@PathVariable Long eventId) {
         return eventService.getEvent(eventId);
