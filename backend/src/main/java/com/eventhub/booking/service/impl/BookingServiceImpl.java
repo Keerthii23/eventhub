@@ -86,7 +86,8 @@ public class BookingServiceImpl implements BookingService {
                 .map(ticket -> new TicketResponse(
                         ticket.getTicketCode(),
                         ticket.getStatus(),
-                        ticket.getIssuedAt()))
+                        ticket.getIssuedAt(),
+                        ticket.getCheckedInAt()))
                 .toList();
 
         return new BookingResponse(
