@@ -29,7 +29,7 @@ class OrganizerBookingControllerTests {
         OrganizerBookingController controller = new OrganizerBookingController(bookingService);
 
         var response = controller.getEventBookings(
-                72L, organizer, BookingStatus.CANCELLED, "smith", pageable);
+                72L, organizer, BookingStatus.CANCELLED, "smith", null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
         verify(bookingService).searchEventBookings(
@@ -63,7 +63,7 @@ class OrganizerBookingControllerTests {
         OrganizerBookingController controller = new OrganizerBookingController(bookingService);
 
         var response = controller.getEventBookings(
-                72L, organizer, BookingStatus.CONFIRMED, " alex@example.com ", pageable);
+                72L, organizer, BookingStatus.CONFIRMED, " alex@example.com ", null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
         verify(bookingService).searchEventBookings(
