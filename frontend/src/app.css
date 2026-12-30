@@ -244,3 +244,13 @@ a { color: inherit; }
 .organizer-ticket-actions code { color: #59624f; font-size: .7rem; }
 .organizer-ticket-actions button { border: 0; border-radius: 5px; padding: 5px 8px; background: #e8eee2; color: #3e5035; font-size: .7rem; cursor: pointer; }
 .organizer-ticket-actions button:disabled { opacity: .5; cursor: wait; }
+
+.organizer-analytics-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.organizer-analytics-grid > div:not(.organizer-capacity-track) { display: grid; gap: 3px; padding: 12px; border: 1px solid #e7eae2; border-radius: 9px; background: #fbfcf9; }
+.organizer-analytics-grid strong { color: #394332; font-size: 1.25rem; font-weight: 650; }
+.organizer-analytics-grid span { color: #73796d; font-size: .72rem; }
+.organizer-capacity-track { grid-column: 1 / -1; height: 7px; overflow: hidden; border-radius: 99px; background: #e8ece3; }
+.organizer-capacity-track span { display: block; height: 100%; border-radius: inherit; background: #7d896d; transition: width .25s ease; }
+@media (max-width: 520px) {
+  .organizer-analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
