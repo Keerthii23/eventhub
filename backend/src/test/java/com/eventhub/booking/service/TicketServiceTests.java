@@ -172,3 +172,4 @@ class TicketServiceTests {
         verify(ticketRepository).findByBookingIdAndAttendeeEmailAndStatus(
                 77L, attendeeEmail, TicketStatus.USED);
     }
+}
