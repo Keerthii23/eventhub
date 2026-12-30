@@ -48,13 +48,13 @@ class TicketServiceTests {
         TicketResponse response = ticketService.checkIn(" ticket-code ", ORGANIZER_EMAIL);
 
         assertThat(response.status()).isEqualTo(TicketStatus.USED);
-        verify(ticketRepository).findByTicketCodeForUpdate("ticket-code");
+        verify(ticketRepository).findByTicketCodeAndOrganizerEmailForUpdate("ticket-code", ORGANIZER_EMAIL);
     }
 
     @Test
     void rejectsRepeatedCheckIn() {
         activeTicket.markUsed();
-        when(ticketRepository.findByTicketCodeForUpdate("ticket-code"))
+        when(ticketRepository.findByTicketCodeAndOrganizerEmailForUpdate("ticket-code", ORGANIZER_EMAIL))
                 .thenReturn(Optional.of(activeTicket));
 
         assertThatThrownBy(() -> ticketService.checkIn("ticket-code", ORGANIZER_EMAIL))
