@@ -147,6 +147,7 @@ function App() {
   const [showBookingHistory, setShowBookingHistory] = useState(false);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [bookingsPage, setBookingsPage] = useState(0);
+  const [bookingHistoryStatus, setBookingHistoryStatus] = useState<'ALL' | 'CONFIRMED' | 'CANCELLED'>('ALL');
   const [bookingsTotalPages, setBookingsTotalPages] = useState(0);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingHistoryExporting, setBookingHistoryExporting] = useState(false);
@@ -286,6 +287,7 @@ function App() {
         size: '10',
         sort: 'bookedAt,desc',
       });
+      if (bookingHistoryStatus !== 'ALL') params.set('status', bookingHistoryStatus);
 
       try {
         const response = await fetch(`/api/v1/bookings?${params.toString()}`, {
@@ -314,7 +316,7 @@ function App() {
 
     void loadBookings();
     return () => controller.abort();
-  }, [showBookingHistory, account, authorization, bookingsPage, bookingsReloadKey]);
+  }, [showBookingHistory, account, authorization, bookingsPage, bookingsReloadKey, bookingHistoryStatus]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
