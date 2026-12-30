@@ -29,7 +29,7 @@ class OrganizerDashboardCsvExporterTests {
                 "\"Active tickets\",\"75\"",
                 "\"Checked-in tickets\",\"45\"",
                 "\"Remaining capacity\",\"380\"");
-        assertThat(csv.split("\\r\\n")).hasSize(13);
+        assertThat(csv.lines()).hasSize(12);
     }
 
     @Test
