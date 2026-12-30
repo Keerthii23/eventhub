@@ -46,7 +46,7 @@ class OrganizerBookingControllerTests {
                 .thenReturn(new PageImpl<>(List.of(), pageable, 0));
         OrganizerBookingController controller = new OrganizerBookingController(bookingService);
 
-        var response = controller.getEventBookings(72L, organizer, null, null, pageable);
+        var response = controller.getEventBookings(72L, organizer, null, null, null, null, pageable);
 
         assertThat(response.getContent()).isEmpty();
         verify(bookingService).searchEventBookings(72L, "host@example.com", null, null, pageable);
