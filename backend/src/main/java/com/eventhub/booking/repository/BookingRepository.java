@@ -1,0 +1,21 @@
+package com.eventhub.booking.repository;
+
+import com.eventhub.booking.domain.Booking;
+import com.eventhub.booking.domain.BookingStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Collection;
+
+public interface BookingRepository extends JpaRepository<Booking, Long> {
+
+    @Query("""
+            select coalesce(sum(b.quantity), 0)
+            from Booking b
+            where b.event.id = :eventId and b.status in :statuses
+            """)
+    long sumQuantityByEventAndStatuses(
+            @Param("eventId") Long eventId,
+            @Param("statuses") Collection<BookingStatus> statuses);
+}
