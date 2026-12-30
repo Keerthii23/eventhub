@@ -16,13 +16,14 @@ class AttendeeBookingCsvExporterTests {
     void exportsBookingSummaryFieldsWithoutTicketSecrets() {
         var row = new AttendeeBookingExportRow(
                 "ref-001", "Developer Summit", 2, BookingStatus.CONFIRMED,
-                LocalDateTime.parse("2026-12-30T10:15:00"));
+                LocalDateTime.parse("2026-12-30T10:15:00"), "Vijayawada Convention Centre",
+                LocalDateTime.parse("2027-01-15T09:00:00"));
 
         String csv = new String(AttendeeBookingCsvExporter.export(List.of(row)), StandardCharsets.UTF_8);
 
         assertThat(csv).contains(
-                "\"booking_reference\",\"event_title\",\"ticket_quantity\",\"booking_status\",\"booked_at\"",
-                "\"ref-001\",\"Developer Summit\",\"2\",\"CONFIRMED\",\"2026-12-30T10:15\"");
+                "\"booking_reference\",\"event_title\",\"event_venue\",\"event_start_at\",\"ticket_quantity\",\"booking_status\",\"booked_at\"",
+                "\"ref-001\",\"Developer Summit\",\"Vijayawada Convention Centre\",\"2027-01-15T09:00\",\"2\",\"CONFIRMED\",\"2026-12-30T10:15\"");
         assertThat(csv).doesNotContain("ticketCode", "ticket_code");
     }
 
@@ -30,7 +31,7 @@ class AttendeeBookingCsvExporterTests {
     void neutralizesSpreadsheetFormulaPrefixesInEventTitles() {
         var row = new AttendeeBookingExportRow(
                 "ref-002", "=HYPERLINK(\"https://example.com\")", 1, BookingStatus.CANCELLED,
-                LocalDateTime.parse("2026-12-30T11:00:00"));
+                LocalDateTime.parse("2026-12-30T11:00:00"), "Guntur", LocalDateTime.parse("2027-02-01T10:00:00"));
 
         String csv = new String(AttendeeBookingCsvExporter.export(List.of(row)), StandardCharsets.UTF_8);
 

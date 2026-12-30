@@ -80,6 +80,12 @@ public class OrganizerAnalyticsServiceImpl implements OrganizerAnalyticsService 
                     .multiply(java.math.BigDecimal.valueOf(100))
                     .divide(java.math.BigDecimal.valueOf(totalTickets), 2, java.math.RoundingMode.HALF_UP);
 
+        long totalBookings = confirmedBookings + cancelledBookings;
+        java.math.BigDecimal cancellationRate = totalBookings == 0 ? java.math.BigDecimal.ZERO
+                : java.math.BigDecimal.valueOf(cancelledBookings)
+                    .multiply(java.math.BigDecimal.valueOf(100))
+                    .divide(java.math.BigDecimal.valueOf(totalBookings), 2, java.math.RoundingMode.HALF_UP);
+
         return new OrganizerEventAnalytics(
                 event.getId(),
                 event.getTitle(),
@@ -91,6 +97,7 @@ public class OrganizerAnalyticsServiceImpl implements OrganizerAnalyticsService 
                 activeTickets,
                 checkedInTickets,
                 Math.max(0L, event.getCapacity() - registeredAttendees),
-                checkInRate);
+                checkInRate,
+                cancellationRate);
     }
 }

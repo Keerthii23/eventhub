@@ -76,7 +76,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
               and (:status is null or booking.status = :status)
               and (:search is null
                    or lower(booking.bookingReference) like lower(concat('%', :search, '%'))
-                   or lower(booking.event.title) like lower(concat('%', :search, '%')))
+                   or lower(booking.event.title) like lower(concat('%', :search, '%'))
+                   or lower(booking.event.venue) like lower(concat('%', :search, '%')))
             """)
     Page<Booking> searchAttendeeBookings(
             @Param("email") String email,
@@ -105,7 +106,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             where lower(account.email) = lower(:email)
               and (:status is null or booking.status = :status)
               and (:search is null or lower(booking.bookingReference) like lower(concat('%', :search, '%'))
-                   or lower(booking.event.title) like lower(concat('%', :search, '%')))
+                   or lower(booking.event.title) like lower(concat('%', :search, '%'))
+                   or lower(booking.event.venue) like lower(concat('%', :search, '%')))
               and (:fromInclusive is null or booking.bookedAt >= :fromInclusive)
               and (:toExclusive is null or booking.bookedAt < :toExclusive)
             """)
@@ -120,7 +122,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                 booking.event.title,
                 booking.quantity,
                 booking.status,
-                booking.bookedAt)
+                booking.bookedAt,
+                booking.event.venue,
+                booking.event.startAt)
             from Booking booking
             join booking.account account
             where lower(account.email) = lower(:attendeeEmail)

@@ -41,7 +41,8 @@ public class EventMapper {
                 event.getCapacity(),
                 event.getStatus(),
                 event.getCreatedAt(),
-                event.getUpdatedAt()
+                event.getUpdatedAt(),
+                event.getOrganizer() == null ? null : event.getOrganizer().getFullName()
         );
     }
 }

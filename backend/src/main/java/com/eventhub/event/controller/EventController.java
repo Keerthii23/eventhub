@@ -7,11 +7,14 @@ import com.eventhub.event.dto.EventResponse;
 import com.eventhub.event.dto.EventAvailabilityResponse;
 import com.eventhub.event.dto.UpdateEventRequest;
 import com.eventhub.event.export.EventCalendarExporter;
+import com.eventhub.event.export.OrganizerEventCsvExporter;
 import com.eventhub.event.service.EventService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
@@ -33,6 +36,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.io.BufferedWriter;
+import java.io.OutputStreamWriter;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 /** HTTP endpoints for event discovery and organizer event management. */
 @RestController
@@ -72,6 +78,37 @@ public class EventController {
             @PageableDefault(size = 10, sort = "startAt") Pageable pageable) {
         return eventService.searchOrganizerEvents(
                 organizer.getUsername(), status, search, fromDate, toDate, pageable);
+    }
+
+    @GetMapping(value = "/mine/export", produces = "text/csv")
+    public ResponseEntity<StreamingResponseBody> exportMyEvents(
+            @AuthenticationPrincipal UserDetails organizer,
+            @RequestParam(required = false) EventStatus status,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        StreamingResponseBody stream = output -> {
+            try (BufferedWriter writer = new BufferedWriter(
+                    new OutputStreamWriter(output, StandardCharsets.UTF_8))) {
+                OrganizerEventCsvExporter.writeHeader(writer);
+                int pageNumber = 0;
+                Page<EventResponse> page;
+                do {
+                    Pageable pageable = PageRequest.of(pageNumber, 500,
+                            Sort.by(Sort.Direction.ASC, "startAt"));
+                    page = eventService.searchOrganizerEvents(
+                            organizer.getUsername(), status, search, fromDate, toDate, pageable);
+                    OrganizerEventCsvExporter.writeRows(writer, page.getContent());
+                    pageNumber++;
+                } while (page.hasNext());
+            }
+        };
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"eventhub-my-events.csv\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(stream);
     }
 
     @GetMapping("/{eventId}/availability")

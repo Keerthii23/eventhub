@@ -11,7 +11,7 @@ public final class OrganizerEventAnalyticsCsvExporter {
     private static final List<String> HEADERS = List.of(
             "event_id", "event_title", "event_status", "capacity",
             "confirmed_bookings", "cancelled_bookings", "registered_attendees",
-            "active_tickets", "checked_in_tickets", "remaining_capacity", "check_in_rate_percentage");
+            "active_tickets", "checked_in_tickets", "remaining_capacity", "check_in_rate_percentage", "cancellation_rate_percentage");
 
     private OrganizerEventAnalyticsCsvExporter() {
     }
@@ -28,7 +28,8 @@ public final class OrganizerEventAnalyticsCsvExporter {
                 Long.toString(analytics.activeTickets()),
                 Long.toString(analytics.checkedInTickets()),
                 Long.toString(analytics.remainingCapacity()),
-                analytics.checkInRatePercentage().toPlainString());
+                analytics.checkInRatePercentage().toPlainString(),
+                analytics.cancellationRatePercentage().toPlainString());
 
         StringBuilder csv = new StringBuilder();
         appendRow(csv, HEADERS);

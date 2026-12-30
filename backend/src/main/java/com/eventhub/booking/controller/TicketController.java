@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 
 /** Authenticated endpoint used by event staff to validate attendee admission. */
 @RestController
@@ -39,12 +42,23 @@ public class TicketController {
         return ticketService.getBookingTickets(bookingId, attendee.getUsername(), status);
     }
 
+    @GetMapping("/booking/{bookingId}/page")
+    public Page<TicketResponse> getBookingTicketsPage(
+            @PathVariable Long bookingId,
+            @AuthenticationPrincipal UserDetails attendee,
+            @RequestParam(required = false) TicketStatus status,
+            @PageableDefault(size = 20, sort = "issuedAt") Pageable pageable) {
+        return ticketService.getBookingTicketsPage(
+                bookingId, attendee.getUsername(), status, pageable);
+    }
+
     @GetMapping(value = "/booking/{bookingId}/export", produces = "text/csv")
     public ResponseEntity<byte[]> exportBookingTickets(
             @PathVariable Long bookingId,
-            @AuthenticationPrincipal UserDetails attendee) {
+            @AuthenticationPrincipal UserDetails attendee,
+            @RequestParam(required = false) TicketStatus status) {
         byte[] csv = AttendeeTicketCsvExporter.export(
-                ticketService.getBookingTickets(bookingId, attendee.getUsername()));
+                ticketService.getBookingTickets(bookingId, attendee.getUsername(), status));
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
