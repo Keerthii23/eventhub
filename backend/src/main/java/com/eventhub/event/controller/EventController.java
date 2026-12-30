@@ -5,6 +5,7 @@ import com.eventhub.event.dto.CreateEventRequest;
 import com.eventhub.event.dto.EventResponse;
 import com.eventhub.event.dto.EventAvailabilityResponse;
 import com.eventhub.event.dto.UpdateEventRequest;
+import com.eventhub.event.export.EventCalendarExporter;
 import com.eventhub.event.service.EventService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -12,6 +13,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import java.nio.charset.StandardCharsets;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -65,6 +70,17 @@ public class EventController {
     @GetMapping("/{eventId}/availability")
     public EventAvailabilityResponse getEventAvailability(@PathVariable Long eventId) {
         return eventService.getEventAvailability(eventId);
+    }
+
+    @GetMapping(value = "/{eventId}/calendar", produces = "text/calendar")
+    public ResponseEntity<String> downloadEventCalendar(@PathVariable Long eventId) {
+        EventResponse event = eventService.getEvent(eventId);
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "calendar", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"event-" + eventId + ".ics\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(EventCalendarExporter.toCalendar(event));
     }
 
     @GetMapping("/{eventId}")
