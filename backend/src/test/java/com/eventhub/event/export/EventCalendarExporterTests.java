@@ -49,4 +49,20 @@ class EventCalendarExporterTests {
         assertThat(calendar).contains("SUMMARY:Room\\\\West\\, Annex\\; B\r\n");
     }
 
+    @Test
+    void exportsSeveralEventsInsideOneCalendarEnvelope() {
+        var start = LocalDateTime.of(2027, 6, 1, 9, 0);
+        var first = new EventResponse(20L, "First Meetup", null, "Guntur",
+                start, start.plusHours(1), 50, EventStatus.PUBLISHED, start, start);
+        var second = new EventResponse(21L, "Second Meetup", null, "Vijayawada",
+                start.plusDays(1), start.plusDays(1).plusHours(1), 60,
+                EventStatus.PUBLISHED, start, start);
+
+        String calendar = EventCalendarExporter.toCalendar(java.util.List.of(first, second));
+
+        assertThat(calendar).contains("SUMMARY:First Meetup", "SUMMARY:Second Meetup");
+        assertThat(calendar.split("BEGIN:VEVENT", -1)).hasSize(3);
+        assertThat(calendar).containsOnlyOnce("BEGIN:VCALENDAR").containsOnlyOnce("END:VCALENDAR");
+    }
+
 }

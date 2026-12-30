@@ -114,4 +114,24 @@ class EventControllerTests {
         verify(eventService).getEvent(9L);
     }
 
+    @Test
+    void downloadsFilteredCalendarForAuthenticatedOrganizer() {
+        var pageable = PageRequest.of(0, 100);
+        var organizer = User.withUsername("host@example.com").password("unused").roles("ORGANIZER").build();
+        LocalDateTime start = LocalDateTime.of(2027, 5, 10, 9, 0);
+        EventResponse event = new EventResponse(15L, "Organizer Meetup", "Team event", "Vijayawada",
+                start, start.plusHours(2), 80, EventStatus.PUBLISHED, start, start);
+        when(eventService.searchOrganizerEvents("host@example.com", EventStatus.PUBLISHED,
+                "meetup", null, null, pageable)).thenReturn(new PageImpl<>(List.of(event)));
+
+        var response = controller.downloadMyEventsCalendar(
+                organizer, EventStatus.PUBLISHED, "meetup", null, null, pageable);
+
+        assertThat(response.getHeaders().getContentType().toString()).isEqualTo("text/calendar;charset=UTF-8");
+        assertThat(response.getHeaders().getFirst("Content-Disposition")).contains("eventhub-my-events.ics");
+        assertThat(response.getBody()).contains("SUMMARY:Organizer Meetup", "END:VCALENDAR");
+        verify(eventService).searchOrganizerEvents("host@example.com", EventStatus.PUBLISHED,
+                "meetup", null, null, pageable);
+    }
+
 }
