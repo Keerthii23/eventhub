@@ -18,6 +18,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -178,8 +179,8 @@ class EventServiceTests {
     @Test
     void returnsOnlyPublishedEventsForDiscovery() {
         ownedEvent.setStatus(EventStatus.PUBLISHED);
-        when(eventRepository.searchByStatusAndTitleOrVenue(
-                EventStatus.PUBLISHED, null, PageRequest.of(0, 10)))
+        when(eventRepository.searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED, null, null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of(ownedEvent)));
         var result = eventService.getPublishedEvents(null, PageRequest.of(0, 10));
         assertThat(result.getContent()).hasSize(1);
@@ -188,15 +189,41 @@ class EventServiceTests {
 
     @Test
     void trimsSearchTextAndTreatsBlankSearchAsNoFilter() {
-        when(eventRepository.searchByStatusAndTitleOrVenue(
-                EventStatus.PUBLISHED, "Vijayawada", PageRequest.of(0, 10)))
+        when(eventRepository.searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED, "Vijayawada", null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of(ownedEvent)));
         assertThat(eventService.getPublishedEvents(" Vijayawada ", PageRequest.of(0, 10))
                 .getContent()).hasSize(1);
-        when(eventRepository.searchByStatusAndTitleOrVenue(
-                EventStatus.PUBLISHED, null, PageRequest.of(0, 10)))
+        when(eventRepository.searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED, null, null, null, PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of()));
         assertThat(eventService.getPublishedEvents("  ", PageRequest.of(0, 10)).getContent()).isEmpty();
+    }
+
+    @Test
+    void appliesInclusiveDateRangeToPublishedEventDiscovery() {
+        var pageable = PageRequest.of(0, 10);
+        LocalDate from = LocalDate.of(2027, 1, 1);
+        LocalDate to = LocalDate.of(2027, 1, 31);
+        when(eventRepository.searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED, "meetup",
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), pageable))
+                .thenReturn(new PageImpl<>(List.of(ownedEvent), pageable, 1));
+
+        var result = eventService.getPublishedEvents(" meetup ", from, to, pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        verify(eventRepository).searchPublishedEventsByDateRange(
+                EventStatus.PUBLISHED, "meetup",
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), pageable);
+    }
+
+    @Test
+    void rejectsDateRangesWhereStartIsAfterEnd() {
+        assertThatThrownBy(() -> eventService.getPublishedEvents(
+                null, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 1, 1), PageRequest.of(0, 10)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("on or before");
     }
 
     @Test
