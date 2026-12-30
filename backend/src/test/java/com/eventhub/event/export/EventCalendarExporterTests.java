@@ -73,9 +73,9 @@ class EventCalendarExporterTests {
                 start, start.plusHours(1), 30, EventStatus.PUBLISHED, start, start);
 
         String calendar = EventCalendarExporter.toCalendar(event);
-        String unfolded = calendar.replace("\\r\\n ", "");
+        String unfolded = calendar.replace("\r\n ", "");
 
-        assertThat(unfolded).contains("SUMMARY:" + title + "\\r\\n");
+        assertThat(unfolded).contains("SUMMARY:" + title + "\r\n");
         for (String line : calendar.split("\\r\\n")) {
             assertThat(line.getBytes(java.nio.charset.StandardCharsets.UTF_8).length)
                     .as("iCalendar content line must not exceed 75 UTF-8 octets")
