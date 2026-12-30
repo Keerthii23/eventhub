@@ -25,6 +25,8 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 /** Read-only attendee reservation view and export for the organizer who owns an event. */
 @RestController
@@ -44,9 +46,12 @@ public class OrganizerBookingController {
             @AuthenticationPrincipal UserDetails organizer,
             @RequestParam(required = false) BookingStatus status,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @PageableDefault(size = 20, sort = "bookedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return bookingService.searchEventBookings(eventId, organizer.getUsername(), status, search, pageable);
+        return bookingService.searchEventBookings(
+                eventId, organizer.getUsername(), status, search, fromDate, toDate, pageable);
     }
 
     @GetMapping(value = "/export", produces = "text/csv")
