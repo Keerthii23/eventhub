@@ -14,6 +14,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     List<Ticket> findByBookingIdOrderByIssuedAtAsc(Long bookingId);
 
+    long countByBooking_Event_IdAndStatus(Long eventId, com.eventhub.booking.domain.TicketStatus status);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select ticket from Ticket ticket where ticket.booking.id = :bookingId order by ticket.issuedAt asc")
     List<Ticket> findByBookingIdForUpdate(@Param("bookingId") Long bookingId);
