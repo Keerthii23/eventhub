@@ -46,6 +46,27 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             @Param("status") TicketStatus status);
 
     @Query("""
+            select new com.eventhub.booking.dto.OrganizerTicketExportRow(
+                ticket.ticketCode,
+                booking.bookingReference,
+                booking.attendeeName,
+                booking.attendeeEmail,
+                ticket.status,
+                ticket.issuedAt,
+                ticket.checkedInAt)
+            from Ticket ticket
+            join ticket.booking booking
+            join booking.event event
+            join event.organizer organizer
+            where event.id = :eventId
+              and lower(organizer.email) = lower(:organizerEmail)
+            """)
+    org.springframework.data.domain.Page<com.eventhub.booking.dto.OrganizerTicketExportRow>
+    findManifestRowsByEventIdAndOrganizerEmail(
+            @Param("eventId") Long eventId,
+            @Param("organizerEmail") String organizerEmail);
+
+    @Query("""
             select ticket
             from Ticket ticket
             join fetch ticket.booking booking

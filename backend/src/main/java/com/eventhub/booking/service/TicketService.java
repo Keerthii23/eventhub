@@ -5,6 +5,8 @@ import com.eventhub.booking.dto.OrganizerTicketExportRow;
 import com.eventhub.booking.dto.OrganizerTicketLookupResponse;
 import com.eventhub.booking.dto.TicketCheckInBatchResult;
 import java.util.Collection;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.eventhub.booking.dto.TicketResponse;
 
 import java.util.List;
@@ -16,6 +18,8 @@ public interface TicketService {
     OrganizerTicketCheckInSummary getEventCheckInSummary(Long eventId, String organizerEmail);
 
     List<OrganizerTicketExportRow> getEventTicketManifest(Long eventId, String organizerEmail);
+
+    Page<OrganizerTicketExportRow> getEventTicketManifestPage(Long eventId, String organizerEmail, Pageable pageable);
 
     OrganizerTicketLookupResponse getTicketDetails(Long eventId, String ticketCode, String organizerEmail);
 
