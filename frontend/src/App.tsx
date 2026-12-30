@@ -806,9 +806,9 @@ function App() {
             {organizerEventsLoading && <div className="booking-history-state">Loading your events…</div>}
             {!organizerEventsLoading && organizerEvents.length === 0 && <div className="booking-history-state"><strong>No events yet</strong><span>Create your first draft event to get started.</span></div>}
             {!organizerEventsLoading && organizerEvents.length > 0 && filteredOrganizerEvents.length === 0 && <div className="booking-history-state"><strong>No {organizerStatusFilter.toLowerCase()} events</strong><span>Choose another status filter to see more of your events.</span></div>}
-            {!organizerEventsLoading && organizerEvents.length > 0 && (
+            {!organizerEventsLoading && filteredOrganizerEvents.length > 0 && (
               <div className="organizer-event-list">
-                {organizerEvents.map((event) => (
+                {filteredOrganizerEvents.map((event) => (
                   <article className="booking-history-card organizer-event-card" key={event.id}>
                     <div className="booking-history-heading">
                       <div><h3>{event.title}</h3><p>{formatDate(event.startAt)} · {formatTime(event.startAt)} · {event.venue}</p></div>
