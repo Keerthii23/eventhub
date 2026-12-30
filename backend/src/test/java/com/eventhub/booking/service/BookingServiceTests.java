@@ -241,8 +241,8 @@ class BookingServiceTests {
         Booking booking = new Booking(publishedEvent, attendee, 1);
         ReflectionTestUtils.setField(booking, "id", 50L);
         PageRequest pageable = PageRequest.of(0, 10);
-        when(bookingRepository.searchAttendeeBookings(
-                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", pageable))
+        when(bookingRepository.searchAttendeeBookingsByDateRange(
+                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(booking), pageable, 1));
         when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(50L)).thenReturn(List.of());
 
@@ -250,8 +250,8 @@ class BookingServiceTests {
                 ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "  summit  ", pageable);
 
         assertThat(result.getContent()).hasSize(1);
-        verify(bookingRepository).searchAttendeeBookings(
-                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", pageable);
+        verify(bookingRepository).searchAttendeeBookingsByDateRange(
+                ATTENDEE_EMAIL, BookingStatus.CONFIRMED, "summit", null, null, pageable);
     }
 
     @Test
