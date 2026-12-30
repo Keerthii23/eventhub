@@ -271,7 +271,7 @@ class BookingServiceTests {
         Booking booking = new Booking(publishedEvent, attendee, 1);
         ReflectionTestUtils.setField(booking, "id", 48L);
         PageRequest pageable = PageRequest.of(0, 20);
-        when(bookingRepository.findAllByEventIdAndOrganizerEmail(7L, "host@example.com", null, pageable))
+        when(bookingRepository.findAllByEventIdAndOrganizerEmail(7L, "host@example.com", pageable))
                 .thenReturn(new PageImpl<>(List.of(booking), pageable, 1));
         when(ticketRepository.findByBookingIdOrderByIssuedAtAsc(48L)).thenReturn(List.of());
 
