@@ -67,6 +67,20 @@ type OrganizerEventAnalytics = {
   remainingCapacity: number;
 };
 
+type OrganizerDashboardSummary = {
+  totalEvents: number;
+  draftEvents: number;
+  publishedEvents: number;
+  cancelledEvents: number;
+  totalCapacity: number;
+  confirmedBookings: number;
+  cancelledBookings: number;
+  registeredAttendees: number;
+  activeTickets: number;
+  checkedInTickets: number;
+  remainingCapacity: number;
+};
+
 type ApiError = { message?: string };
 
 const dateFormatter = new Intl.DateTimeFormat('en', {
@@ -140,6 +154,7 @@ function App() {
   const [cancellingBookingId, setCancellingBookingId] = useState<number | null>(null);
   const [showOrganizerDashboard, setShowOrganizerDashboard] = useState(false);
   const [organizerEvents, setOrganizerEvents] = useState<EventItem[]>([]);
+  const [organizerDashboardSummary, setOrganizerDashboardSummary] = useState<OrganizerDashboardSummary | null>(null);
   const [organizerStatusFilter, setOrganizerStatusFilter] = useState<'ALL' | EventItem['status']>('ALL');
   const [organizerEventsLoading, setOrganizerEventsLoading] = useState(false);
   const [organizerEventsError, setOrganizerEventsError] = useState('');
@@ -228,8 +243,17 @@ function App() {
         if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
         if (!response.ok) throw new Error(result?.message || 'We could not load your events.');
         setOrganizerEvents(result?.content ?? []);
+        const summaryResponse = await fetch('/api/v1/organizer/dashboard', {
+          signal: controller.signal,
+          headers: { Accept: 'application/json', Authorization: authorization },
+        });
+        const summary = await summaryResponse.json().catch(() => null) as OrganizerDashboardSummary & ApiError | null;
+        if (summaryResponse.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+        if (!summaryResponse.ok) throw new Error(summary?.message || 'We could not load your organizer summary.');
+        setOrganizerDashboardSummary(summary);
       } catch (requestError) {
         if (requestError instanceof Error && requestError.name === 'AbortError') return;
+        setOrganizerDashboardSummary(null);
         setOrganizerEventsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
       } finally { if (!controller.signal.aborted) setOrganizerEventsLoading(false); }
     }
@@ -826,11 +850,15 @@ function App() {
             {!organizerEventsLoading && organizerEvents.length > 0 && (
               <>
                 <div className="organizer-overview-grid" aria-label="Organizer workspace overview">
-                  <div><strong>{organizerEventCounts.total}</strong><span>Total events</span></div>
-                  <div><strong>{organizerEventCounts.published}</strong><span>Published</span></div>
-                  <div><strong>{organizerEventCounts.drafts}</strong><span>Drafts</span></div>
-                  <div><strong>{organizerEventCounts.cancelled}</strong><span>Cancelled</span></div>
-                  <div><strong>{organizerEventCounts.capacity.toLocaleString()}</strong><span>Total capacity</span></div>
+                  <div><strong>{(organizerDashboardSummary?.totalEvents ?? organizerEventCounts.total).toLocaleString()}</strong><span>Total events</span></div>
+                  <div><strong>{(organizerDashboardSummary?.publishedEvents ?? organizerEventCounts.published).toLocaleString()}</strong><span>Published</span></div>
+                  <div><strong>{(organizerDashboardSummary?.draftEvents ?? organizerEventCounts.drafts).toLocaleString()}</strong><span>Drafts</span></div>
+                  <div><strong>{(organizerDashboardSummary?.cancelledEvents ?? organizerEventCounts.cancelled).toLocaleString()}</strong><span>Cancelled</span></div>
+                  <div><strong>{(organizerDashboardSummary?.totalCapacity ?? organizerEventCounts.capacity).toLocaleString()}</strong><span>Total capacity</span></div>
+                  <div><strong>{(organizerDashboardSummary?.registeredAttendees ?? 0).toLocaleString()}</strong><span>Registered attendees</span></div>
+                  <div><strong>{(organizerDashboardSummary?.confirmedBookings ?? 0).toLocaleString()}</strong><span>Confirmed bookings</span></div>
+                  <div><strong>{(organizerDashboardSummary?.checkedInTickets ?? 0).toLocaleString()}</strong><span>Checked in</span></div>
+                  <div><strong>{(organizerDashboardSummary?.remainingCapacity ?? 0).toLocaleString()}</strong><span>Places remaining</span></div>
                 </div>
                 <div className="organizer-filter-bar" role="group" aria-label="Filter events by status">
                   {(['ALL', 'PUBLISHED', 'DRAFT', 'CANCELLED'] as const).map((status) => (

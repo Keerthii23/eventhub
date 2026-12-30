@@ -37,6 +37,25 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             @Param("organizerEmail") String organizerEmail,
             Pageable pageable);
 
+    @Query("""
+            select count(event)
+            from Event event
+            join event.organizer organizer
+            where lower(organizer.email) = lower(:organizerEmail)
+              and event.status = :status
+            """)
+    long countByOrganizerEmailAndStatus(
+            @Param("organizerEmail") String organizerEmail,
+            @Param("status") EventStatus status);
+
+    @Query("""
+            select coalesce(sum(event.capacity), 0)
+            from Event event
+            join event.organizer organizer
+            where lower(organizer.email) = lower(:organizerEmail)
+            """)
+    long sumCapacityByOrganizerEmail(@Param("organizerEmail") String organizerEmail);
+
     List<Event> findByStatusAndStartAtAfterOrderByStartAtAsc(
             EventStatus status, LocalDateTime referenceTime);
 
