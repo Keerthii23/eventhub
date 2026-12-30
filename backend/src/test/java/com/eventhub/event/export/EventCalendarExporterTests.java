@@ -38,4 +38,15 @@ class EventCalendarExporterTests {
 
         assertThat(calendar).doesNotContain("DESCRIPTION:");
     }
+    @Test
+    void escapesBackslashesBeforeCalendarSeparators() {
+        var start = LocalDateTime.of(2027, 3, 5, 14, 0);
+        var event = new EventResponse(11L, "Room\\West, Annex; B", null, "Hall",
+                start, start.plusHours(1), 20, EventStatus.PUBLISHED, start, start);
+
+        String calendar = EventCalendarExporter.toCalendar(event);
+
+        assertThat(calendar).contains("SUMMARY:Room\\\\West\\, Annex\\; B\r\n");
+    }
+
 }
