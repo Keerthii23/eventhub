@@ -1,8 +1,13 @@
 package com.eventhub;
 
+import com.eventhub.account.domain.Account;
+import com.eventhub.account.repository.AccountRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,16 +27,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.security.user.name=test-user",
-        "spring.security.user.password=test-password"
+        "spring.jpa.hibernate.ddl-auto=create-drop"
 })
 class EventHubHealthTests {
 
     @Value("${local.server.port}")
     private int port;
 
+    @Autowired
+    private AccountRepository accountRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     private final HttpClient httpClient = HttpClient.newHttpClient();
+
+    @BeforeEach
+    void createAuthenticatedTestAccount() {
+        accountRepository.deleteAll();
+        accountRepository.save(new Account(
+                "Test User", "test@example.com", passwordEncoder.encode("test-password")));
+    }
 
     @Test
     void applicationContextLoads() {
@@ -62,7 +78,7 @@ class EventHubHealthTests {
 
         if (authenticated) {
             String credentials = Base64.getEncoder()
-                    .encodeToString("test-user:test-password".getBytes());
+                    .encodeToString("test@example.com:test-password".getBytes());
             request.header("Authorization", "Basic " + credentials);
         }
 
