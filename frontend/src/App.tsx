@@ -642,6 +642,58 @@ function App() {
         </div>
       )}
 
+      {showOrganizerDashboard && account?.role === 'ORGANIZER' && (
+        <div className="booking-overlay" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !organizerSaving && organizerActionId === null) setShowOrganizerDashboard(false);
+        }}>
+          <section className="booking-dialog organizer-dialog" role="dialog" aria-modal="true" aria-labelledby="organizer-dashboard-title">
+            <button className="booking-close" type="button" aria-label="Close organizer studio" onClick={() => setShowOrganizerDashboard(false)} disabled={organizerSaving || organizerActionId !== null}>×</button>
+            <p className="eyebrow">YOUR EVENTS, YOUR COMMUNITY</p>
+            <h2 id="organizer-dashboard-title">Organizer <em>studio.</em></h2>
+            <div className="organizer-toolbar">
+              <p className="booking-event-meta">{organizerEvents.length} events in your workspace</p>
+              <button className="booking-submit organizer-create-toggle" type="button" onClick={() => setOrganizerFormOpen((open) => !open)}>{organizerFormOpen ? 'Close form' : '＋ Create event'}</button>
+            </div>
+            {organizerEventsError && <p className="booking-error" role="alert">{organizerEventsError}</p>}
+            {organizerFormOpen && (
+              <form className="booking-form organizer-create-form" onSubmit={handleCreateOrganizerEvent}>
+                <label htmlFor="organizer-event-title">Event title</label>
+                <input id="organizer-event-title" required maxLength={150} value={organizerTitle} onChange={(event) => setOrganizerTitle(event.target.value)} />
+                <label htmlFor="organizer-event-description">Description</label>
+                <textarea id="organizer-event-description" rows={3} maxLength={2000} value={organizerDescription} onChange={(event) => setOrganizerDescription(event.target.value)} />
+                <label htmlFor="organizer-event-venue">Venue</label>
+                <input id="organizer-event-venue" required maxLength={180} value={organizerVenue} onChange={(event) => setOrganizerVenue(event.target.value)} />
+                <label htmlFor="organizer-event-start">Starts</label>
+                <input id="organizer-event-start" type="datetime-local" required value={organizerStartAt} onChange={(event) => setOrganizerStartAt(event.target.value)} />
+                <label htmlFor="organizer-event-end">Ends</label>
+                <input id="organizer-event-end" type="datetime-local" required min={organizerStartAt || undefined} value={organizerEndAt} onChange={(event) => setOrganizerEndAt(event.target.value)} />
+                <label htmlFor="organizer-event-capacity">Capacity</label>
+                <input id="organizer-event-capacity" type="number" min={1} max={100000} required value={organizerCapacity} onChange={(event) => setOrganizerCapacity(Number(event.target.value))} />
+                <button className="booking-submit" type="submit" disabled={organizerSaving || !organizerStartAt || !organizerEndAt || new Date(organizerEndAt) <= new Date(organizerStartAt)}>{organizerSaving ? 'Creating event…' : 'Create draft event'}</button>
+              </form>
+            )}
+            {organizerEventsLoading && <div className="booking-history-state">Loading your events…</div>}
+            {!organizerEventsLoading && organizerEvents.length === 0 && <div className="booking-history-state"><strong>No events yet</strong><span>Create your first draft event to get started.</span></div>}
+            {!organizerEventsLoading && organizerEvents.length > 0 && (
+              <div className="organizer-event-list">
+                {organizerEvents.map((event) => (
+                  <article className="booking-history-card organizer-event-card" key={event.id}>
+                    <div className="booking-history-heading">
+                      <div><h3>{event.title}</h3><p>{formatDate(event.startAt)} · {formatTime(event.startAt)} · {event.venue}</p></div>
+                      <span className={'booking-status booking-status-' + event.status.toLowerCase()}>{event.status}</span>
+                    </div>
+                    <div className="organizer-event-meta"><span>{event.capacity} attendee places</span><span>Event #{event.id}</span></div>
+                    <div className="organizer-event-actions">
+                      {event.status === 'DRAFT' && <button type="button" disabled={organizerActionId !== null} onClick={() => void handleOrganizerLifecycle(event.id, 'publish')}>{organizerActionId === event.id ? 'Updating…' : 'Publish event'}</button>}
+                      {event.status === 'PUBLISHED' && <button type="button" disabled={organizerActionId !== null} onClick={() => void handleOrganizerLifecycle(event.id, 'cancel')}>{organizerActionId === event.id ? 'Updating…' : 'Cancel event'}</button>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
       {showBookingHistory && account && (
         <div className="booking-overlay" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget && cancellingBookingId === null) setShowBookingHistory(false);
