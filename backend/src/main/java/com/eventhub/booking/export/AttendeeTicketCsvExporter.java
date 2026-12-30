@@ -24,7 +24,8 @@ public final class AttendeeTicketCsvExporter {
     private static String field(String value) {
         String safe = value == null ? "" : value;
         String meaningful = safe.stripLeading();
-        if (!meaningful.isEmpty() && "=+-@".indexOf(meaningful.charAt(0)) >= 0) {
+        if ((!safe.isEmpty() && "\t\r".indexOf(safe.charAt(0)) >= 0)
+                || (!meaningful.isEmpty() && "=+-@".indexOf(meaningful.charAt(0)) >= 0)) {
             safe = "'" + safe;
         }
         return "\""+safe.replace("\"", "\"\"")+"\"";
