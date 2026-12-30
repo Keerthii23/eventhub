@@ -149,6 +149,8 @@ function App() {
   const [bookingsPage, setBookingsPage] = useState(0);
   const [bookingsTotalPages, setBookingsTotalPages] = useState(0);
   const [bookingsLoading, setBookingsLoading] = useState(false);
+  const [bookingHistoryExporting, setBookingHistoryExporting] = useState(false);
+  const [bookingHistoryExportError, setBookingHistoryExportError] = useState('');
   const [bookingsError, setBookingsError] = useState('');
   const [bookingsReloadKey, setBookingsReloadKey] = useState(0);
   const [cancellingBookingId, setCancellingBookingId] = useState<number | null>(null);
@@ -407,6 +409,32 @@ function App() {
     setBookingsPage(0);
     setBookingsError('');
     setShowBookingHistory(true);
+  }
+
+  async function handleBookingHistoryExport() {
+    if (!authorization) return;
+    setBookingHistoryExporting(true);
+    setBookingHistoryExportError('');
+    try {
+      const response = await fetch('/api/v1/bookings/export', {
+        headers: { Accept: 'text/csv', Authorization: authorization },
+      });
+      if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+      if (!response.ok) throw new Error('We could not export your booking history. Please try again.');
+      const csv = await response.blob();
+      const downloadUrl = URL.createObjectURL(csv);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = 'eventhub-my-bookings.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    } catch (requestError) {
+      setBookingHistoryExportError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+    } finally {
+      setBookingHistoryExporting(false);
+    }
   }
 
   async function handleCancelBooking(bookingId: number) {
@@ -1037,6 +1065,12 @@ function App() {
             <p className="eyebrow">YOUR EVENT PLANS</p>
             <h2 id="booking-history-title">My <em>bookings.</em></h2>
             <p className="booking-event-meta">Reservations for {account.email}</p>
+            <div className="booking-history-export">
+              <button type="button" onClick={() => void handleBookingHistoryExport()} disabled={bookingHistoryExporting || bookingsLoading}>
+                {bookingHistoryExporting ? 'Preparing CSV…' : '↓ Export booking history'}
+              </button>
+            </div>
+            {bookingHistoryExportError && <p className="booking-error" role="alert">{bookingHistoryExportError}</p>}
 
             {bookingsLoading && <div className="booking-history-state" aria-live="polite">Loading your bookings…</div>}
             {!bookingsLoading && bookingsError && <p className="booking-error" role="alert">{bookingsError}</p>}

@@ -312,3 +312,10 @@ a { color: inherit; }
   .organizer-search-form input { flex-basis: 100%; }
   .organizer-search-form button { flex: 1; }
 }
+
+
+/* Attendee booking history export */
+.booking-history-export { display: flex; justify-content: flex-end; margin-top: 14px; }
+.booking-history-export button { padding: 9px 13px; border: 1px solid #d8dfd1; border-radius: 6px; background: #f7f9f3; color: var(--green); cursor: pointer; font-size: .76rem; font-weight: 700; }
+.booking-history-export button:hover:not(:disabled) { border-color: #aebda5; background: #edf2e7; }
+.booking-history-export button:disabled { cursor: wait; opacity: .55; }
