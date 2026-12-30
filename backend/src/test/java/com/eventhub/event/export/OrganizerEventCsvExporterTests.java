@@ -28,14 +28,13 @@ class OrganizerEventCsvExporterTests {
     void neutralizesFormulaMarkersAfterLeadingWhitespaceInEventFields() throws Exception {
         LocalDateTime start = LocalDateTime.of(2027, 8, 2, 10, 0);
         EventResponse event = new EventResponse(9L, "  =HYPERLINK(\"https://example.com\")",
-                "\\n@SUM(1,2)", "Vijayawada", start, start.plusHours(1), 80,
+                String.valueOf((char) 10) + "@SUM(1,2)", "Vijayawada", start, start.plusHours(1), 80,
                 EventStatus.PUBLISHED, start.minusDays(1), start);
 
         StringWriter writer = new StringWriter();
         OrganizerEventCsvExporter.writeRows(writer, List.of(event));
 
         assertThat(writer.toString()).contains(
-                "\"9\",\"'  =HYPERLINK(\"\"https://example.com\"\")\",\"'\\n@SUM(1,2)\"");
+                "\"9\",\"'  =HYPERLINK(\"\"https://example.com\"\")\",\"'" + String.valueOf((char) 10) + "@SUM(1,2)\"");
     }
-
 }
