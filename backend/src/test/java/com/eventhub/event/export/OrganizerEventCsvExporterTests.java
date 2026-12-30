@@ -24,4 +24,17 @@ class OrganizerEventCsvExporterTests {
                 "\"event_id\",\"title\",\"description\",\"venue\",\"start_at\",\"end_at\",\"capacity\",\"status\"",
                 "\"8\",\"'=SUM(1,2)\",\"Community \"\"day\"\"\",\"Vijayawada\"");
     }
+    @Test
+    void neutralizesFormulaMarkersAfterLeadingWhitespaceInEventFields() throws Exception {
+        LocalDateTime start = LocalDateTime.of(2027, 8, 2, 10, 0);
+        EventResponse event = new EventResponse(9L, "  =HYPERLINK(\"https://example.com\")",
+                String.valueOf((char) 10) + "@SUM(1,2)", "Vijayawada", start, start.plusHours(1), 80,
+                EventStatus.PUBLISHED, start.minusDays(1), start);
+
+        StringWriter writer = new StringWriter();
+        OrganizerEventCsvExporter.writeRows(writer, List.of(event));
+
+        assertThat(writer.toString()).contains(
+                "\"9\",\"'  =HYPERLINK(\"\"https://example.com\"\")\",\"'" + String.valueOf((char) 10) + "@SUM(1,2)\"");
+    }
 }
