@@ -296,3 +296,19 @@ a { color: inherit; }
   .organizer-toolbar-actions { width: 100%; flex-direction: column; align-items: stretch; }
   .organizer-export-dashboard { width: 100%; }
 }
+
+
+/* Organizer event search and server-side pagination */
+.organizer-search-form { display: flex; gap: 8px; margin: 16px 0 10px; }
+.organizer-search-form input { min-width: 0; min-height: 42px; flex: 1; padding: 9px 12px; border: 1px solid #dfe4d9; border-radius: 6px; background: #fff; color: var(--ink); font: inherit; font-size: .8rem; }
+.organizer-search-form button { padding: 9px 13px; border: 1px solid #d8dfd1; border-radius: 6px; background: #f4f6f0; color: #394332; cursor: pointer; font: inherit; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.organizer-search-form .organizer-search-clear { background: #fff; color: #747b70; }
+.organizer-event-pagination { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 18px 0 4px; }
+.organizer-event-pagination span { color: #73796d; font-size: .75rem; }
+.organizer-event-pagination button { padding: 8px 12px; border: 1px solid #d8dfd1; border-radius: 6px; background: #fff; color: #394a34; cursor: pointer; font: inherit; font-size: .75rem; }
+.organizer-event-pagination button:disabled { cursor: not-allowed; opacity: .45; }
+@media (max-width: 520px) {
+  .organizer-search-form { flex-wrap: wrap; }
+  .organizer-search-form input { flex-basis: 100%; }
+  .organizer-search-form button { flex: 1; }
+}
