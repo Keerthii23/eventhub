@@ -1,18 +1,22 @@
 package com.eventhub;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.actuate.health.HealthEndpoint;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies that the application starts and its health indicator is available
+ * Verifies application startup and the externally exposed health endpoint
  * without requiring a locally running MySQL instance.
  */
-@SpringBootTest(properties = {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:eventhub-test;DB_CLOSE_DELAY=-1;MODE=MySQL",
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
@@ -21,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 })
 class EventHubHealthTests {
 
-    @Autowired
-    private HealthEndpoint healthEndpoint;
+    @Value("${local.server.port}")
+    private int port;
 
     @Test
     void applicationContextLoads() {
@@ -30,7 +34,16 @@ class EventHubHealthTests {
     }
 
     @Test
-    void healthEndpointReportsApplicationAsUp() {
-        assertEquals(Status.UP, healthEndpoint.health().getStatus());
+    void healthEndpointReportsApplicationAsUp() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/actuator/health"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = HttpClient.newHttpClient()
+                .send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("\"status\":\"UP\""));
     }
 }
