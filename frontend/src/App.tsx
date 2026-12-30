@@ -405,6 +405,18 @@ function App() {
     setOrganizerEventsError('');
   }
 
+  function duplicateOrganizerEvent(event: EventItem) {
+    setEditingOrganizerEventId(null);
+    setOrganizerTitle(('Copy of ' + event.title).slice(0, 150));
+    setOrganizerDescription(event.description ?? '');
+    setOrganizerVenue(event.venue);
+    setOrganizerStartAt(toDateTimeLocal(event.startAt));
+    setOrganizerEndAt(toDateTimeLocal(event.endAt));
+    setOrganizerCapacity(event.capacity);
+    setOrganizerFormOpen(true);
+    setOrganizerEventsError('');
+  }
+
   function resetOrganizerEventForm() {
     setEditingOrganizerEventId(null);
     setOrganizerTitle('');
@@ -869,6 +881,7 @@ function App() {
                       </div>
                     )}
                     <div className="organizer-event-actions">
+                      <button type="button" aria-label={'Create a draft copy of ' + event.title} title="Copy the event details into a new draft" onClick={() => duplicateOrganizerEvent(event)} disabled={organizerSaving}>Duplicate as draft</button>
                       <button type="button" onClick={() => void loadOrganizerAttendees(event.id)} disabled={organizerAttendeesLoading && selectedAttendeeEventId === event.id}>View attendees</button>
                       <button type="button" onClick={() => void handleOrganizerAttendeeExport(event.id)} disabled={organizerExportingEventId !== null}>{organizerExportingEventId === event.id ? 'Preparing CSV…' : 'Export attendees CSV'}</button>
                       <button type="button" onClick={() => void loadOrganizerAnalytics(event.id)} disabled={organizerAnalyticsLoadingId === event.id}>{organizerAnalyticsLoadingId === event.id ? 'Loading insights…' : 'View insights'}</button>
