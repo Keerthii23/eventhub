@@ -8,6 +8,7 @@ import com.eventhub.booking.repository.BookingRepository;
 import com.eventhub.booking.repository.TicketRepository;
 import com.eventhub.booking.service.OrganizerAnalyticsService;
 import com.eventhub.event.domain.Event;
+import com.eventhub.event.domain.EventStatus;
 import com.eventhub.event.exception.EventNotFoundException;
 import com.eventhub.event.repository.EventRepository;
 import org.springframework.stereotype.Service;
