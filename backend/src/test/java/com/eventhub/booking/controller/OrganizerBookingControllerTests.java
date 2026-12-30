@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.List;
+import java.io.ByteArrayOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -67,6 +68,26 @@ class OrganizerBookingControllerTests {
         assertThat(response.getContent()).isEmpty();
         verify(bookingService).searchEventBookings(
                 72L, "host@example.com", BookingStatus.CONFIRMED, " alex@example.com ", pageable);
+    }
+
+    @Test
+    void appliesStatusFilterToOrganizerAttendeeExport() throws Exception {
+        BookingService bookingService = mock(BookingService.class);
+        UserDetails organizer = mock(UserDetails.class);
+        when(organizer.getUsername()).thenReturn("host@example.com");
+        PageRequest pageable = PageRequest.of(0, 500,
+                org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC, "bookedAt"));
+        when(bookingService.exportEventAttendees(
+                72L, "host@example.com", BookingStatus.CANCELLED, pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
+        OrganizerBookingController controller = new OrganizerBookingController(bookingService);
+
+        var response = controller.exportEventAttendees(72L, organizer, BookingStatus.CANCELLED);
+        response.getBody().writeTo(new ByteArrayOutputStream());
+
+        verify(bookingService).exportEventAttendees(
+                72L, "host@example.com", BookingStatus.CANCELLED, pageable);
     }
 
 }
