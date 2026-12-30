@@ -29,6 +29,30 @@ class BookingRepositoryTests {
     private EventRepository eventRepository;
 
     @Test
+    void searchesAttendeeBookingsByEventTitleOrBookingReference() {
+        Account organizer = accountRepository.save(new Account(
+                "Event Host", "host@example.com", "encoded", AccountRole.ORGANIZER));
+        Account attendee = accountRepository.save(new Account(
+                "Event Attendee", "attendee@example.com", "encoded"));
+        Account anotherAttendee = accountRepository.save(new Account(
+                "Other Attendee", "other@example.com", "encoded"));
+        LocalDateTime start = LocalDateTime.now().plusDays(3);
+        Event event = eventRepository.save(new Event(
+                organizer, "Developer Summit", null, "Vijayawada",
+                start, start.plusHours(2), 100));
+        Booking matching = bookingRepository.save(new Booking(event, attendee, 1));
+        bookingRepository.save(new Booking(event, anotherAttendee, 1));
+
+        var results = bookingRepository.searchAttendeeBookings(
+                "attendee@example.com", null, "developer",
+                PageRequest.of(0, 10));
+
+        assertThat(results.getContent()).hasSize(1);
+        assertThat(results.getContent().getFirst().getId()).isEqualTo(matching.getId());
+        assertThat(results.getTotalElements()).isEqualTo(1);
+    }
+
+    @Test
     void filtersBookingsByStatusAndAuthenticatedAccount() {
         Account organizer = accountRepository.save(new Account(
                 "Event Host", "host@example.com", "encoded", AccountRole.ORGANIZER));
