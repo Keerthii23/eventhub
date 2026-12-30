@@ -51,21 +51,21 @@ public final class EventCalendarExporter {
      */
     private static String foldContentLines(String calendar) {
         StringBuilder folded = new StringBuilder(calendar.length());
-        for (String line : calendar.split("\\r\\n")) {
+        for (String line : calendar.split("\r\n")) {
             int octets = 0;
             for (int offset = 0; offset < line.length();) {
                 int codePoint = line.codePointAt(offset);
                 String character = new String(Character.toChars(codePoint));
                 int size = character.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
                 if (octets + size > 75) {
-                    folded.append("\\r\\n ");
+                    folded.append("\r\n ");
                     octets = 1;
                 }
                 folded.append(character);
                 octets += size;
                 offset += Character.charCount(codePoint);
             }
-            folded.append("\\r\\n");
+            folded.append("\r\n");
         }
         return folded.toString();
     }
