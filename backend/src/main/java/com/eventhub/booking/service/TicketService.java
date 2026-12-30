@@ -29,6 +29,8 @@ public interface TicketService {
     List<OrganizerTicketExportRow> getEventTicketManifest(Long eventId, String organizerEmail);
 
     Page<OrganizerTicketExportRow> getEventTicketManifestPage(Long eventId, String organizerEmail, Pageable pageable);
+    Page<OrganizerTicketExportRow> getEventTicketManifestPage(
+            Long eventId, String organizerEmail, TicketStatus status, Pageable pageable);
 
     OrganizerTicketLookupResponse getTicketDetails(Long eventId, String ticketCode, String organizerEmail);
 

@@ -111,8 +111,15 @@ public class TicketServiceImpl implements TicketService {
     @Transactional(readOnly = true)
     public Page<OrganizerTicketExportRow> getEventTicketManifestPage(
             Long eventId, String organizerEmail, Pageable pageable) {
+        return getEventTicketManifestPage(eventId, organizerEmail, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrganizerTicketExportRow> getEventTicketManifestPage(
+            Long eventId, String organizerEmail, TicketStatus status, Pageable pageable) {
         return ticketRepository.findManifestRowsByEventIdAndOrganizerEmail(
-                eventId, organizerEmail, pageable);
+                eventId, organizerEmail, status, pageable);
     }
 
     @Override
