@@ -115,6 +115,19 @@ function App() {
   const [bookingsError, setBookingsError] = useState('');
   const [bookingsReloadKey, setBookingsReloadKey] = useState(0);
   const [cancellingBookingId, setCancellingBookingId] = useState<number | null>(null);
+  const [showOrganizerDashboard, setShowOrganizerDashboard] = useState(false);
+  const [organizerEvents, setOrganizerEvents] = useState<EventItem[]>([]);
+  const [organizerEventsLoading, setOrganizerEventsLoading] = useState(false);
+  const [organizerEventsError, setOrganizerEventsError] = useState('');
+  const [organizerReloadKey, setOrganizerReloadKey] = useState(0);
+  const [organizerActionId, setOrganizerActionId] = useState<number | null>(null);
+  const [organizerFormOpen, setOrganizerFormOpen] = useState(false);
+  const [organizerTitle, setOrganizerTitle] = useState('');
+  const [organizerDescription, setOrganizerDescription] = useState('');
+  const [organizerVenue, setOrganizerVenue] = useState('');
+  const [organizerStartAt, setOrganizerStartAt] = useState('');
+  const [organizerEndAt, setOrganizerEndAt] = useState('');
+  const [organizerCapacity, setOrganizerCapacity] = useState(50);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -154,6 +167,26 @@ function App() {
     return () => controller.abort();
   }, [page, search, reloadKey]);
 
+  useEffect(() => {
+    if (!showOrganizerDashboard || account?.role !== 'ORGANIZER' || !authorization) return;
+    const controller = new AbortController();
+    async function loadOrganizerEvents() {
+      setOrganizerEventsLoading(true);
+      setOrganizerEventsError('');
+      try {
+        const response = await fetch('/api/v1/events/mine?page=0&size=50&sort=startAt,desc', { signal: controller.signal, headers: { Accept: 'application/json', Authorization: authorization } });
+        const result = await response.json().catch(() => null) as EventPage & ApiError | null;
+        if (response.status === 401) { signOut(); throw new Error('Your sign-in has expired. Please sign in again.'); }
+        if (!response.ok) throw new Error(result?.message || 'We could not load your events.');
+        setOrganizerEvents(result?.content ?? []);
+      } catch (requestError) {
+        if (requestError instanceof Error && requestError.name === 'AbortError') return;
+        setOrganizerEventsError(requestError instanceof Error ? requestError.message : 'Something went wrong.');
+      } finally { if (!controller.signal.aborted) setOrganizerEventsLoading(false); }
+    }
+    void loadOrganizerEvents();
+    return () => controller.abort();
+  }, [showOrganizerDashboard, account, authorization, organizerReloadKey]);
   useEffect(() => {
     if (!showBookingHistory || !account || !authorization) return;
     const controller = new AbortController();
