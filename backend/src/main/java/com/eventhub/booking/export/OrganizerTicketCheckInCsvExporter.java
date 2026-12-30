@@ -27,6 +27,10 @@ public final class OrganizerTicketCheckInCsvExporter {
 
     private static String csv(String value) {
         String safe = value == null ? "" : value;
+        String meaningful = safe.stripLeading();
+        if (!meaningful.isEmpty() && "=+-@".indexOf(meaningful.charAt(0)) >= 0) {
+            safe = "'" + safe;
+        }
         return "\"" + safe.replace("\"", "\"\"") + "\"";
     }
 }
